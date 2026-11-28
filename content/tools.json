@@ -1,7 +1,7 @@
 {
   "tools": [
     {
-      "name": "Sideslide",
+      "name": "Slidinator",
       "link": "apps/Sideslide/index.html",
       "year": "2026",
       "cover": "images/covers/sideslide.mp4",
@@ -11,7 +11,7 @@
       "hidden": false
     },
     {
-      "name": "MotionBlocks",
+      "name": "Pixelportinator",
       "link": "apps/MotionBlocks.html",
       "year": "2026",
       "cover": "images/covers/motionblocks.mp4",
@@ -31,7 +31,7 @@
       "hidden": false
     },
     {
-      "name": "MotionStills",
+      "name": "Momentinator",
       "link": "apps/MotionStills.html",
       "year": "2025",
       "cover": "images/covers/motionstills.mp4",
@@ -41,7 +41,7 @@
       "hidden": false
     },
     {
-      "name": "Color Range",
+      "name": "Rangeinator",
       "link": "apps/ColorRangeLab.html",
       "year": "2025",
       "cover": "images/covers/colorrange.mp4",
@@ -71,7 +71,7 @@
       "hidden": false
     },
     {
-      "name": "PhotoGrid",
+      "name": "Tilinator",
       "link": "apps/fotogrid.html",
       "year": "2025",
       "cover": "images/covers/photogrid.mp4",

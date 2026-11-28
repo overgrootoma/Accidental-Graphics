@@ -22,7 +22,7 @@ Code, commentaar en commitberichten zijn in het Engels.
 | --- | --- |
 | `index.html`, `archive.html`, `gallery.html`, `about.html` | Site-pagina's, gevuld vanuit `content/*.json` |
 | `inspiration.html` | Bestaat nog, maar niet meer gelinkt |
-| `apps/*.html` | Actieve tools, elk één zelfstandig HTML-bestand (Swing, ColorRangeLab, MotionStills, IMAGEine, fotogrid) |
+| `apps/*.html` | Actieve tools, elk één zelfstandig HTML-bestand. Bestandsnaam ≠ toolnaam: `Sideslide/` = Slidinator, `MotionBlocks` = Pixelportinator, `MotionStills` = Momentinator, `ColorRangeLab` = Rangeinator, `fotogrid` = Tilinator; plus Swing en IMAGEine |
 | `apps/Isolation/` | Grootste tool (~7000 regels `app.js`), eigen `styles.css` en `encoders.js` (video-export) |
 | `archiveApps/` | Oudere tools, op de Archive-pagina |
 | `scripts/navConfig.js` | Laadt `content/*.json` → `window.AGContent`; gedeeld door alle pagina's |

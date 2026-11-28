@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Color Range · Accidental Graphics</title>
+  <title>Rangeinator · Accidental Graphics</title>
   <meta name="description" content="Extract, paint, and layer color bands from multiple images.">
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/nav.css">
@@ -166,7 +166,7 @@
     <div id="controls">
       <header class="tool-head">
         <div class="tool-head__row">
-          <h1 class="tool-title">Color Range</h1>
+          <h1 class="tool-title">Rangeinator</h1>
           <span data-settings-toggle-slot></span>
         </div>
         <p class="tool-lede">Pull colour bands out of images and stack them. Each image is a layer you can move, scale and reorder.</p>
@@ -193,7 +193,7 @@
     </div>
 
     <div class="canvas-stage">
-      <canvas id="canvas" aria-label="Color Range canvas"></canvas>
+      <canvas id="canvas" aria-label="Rangeinator canvas"></canvas>
       <div class="stage-overlay" id="pickHint">Click to pick a colour</div>
       <div class="probe-ring" id="probeRing"></div>
       <div class="probe-loupe" id="probeLoupe" aria-hidden="true">
@@ -1337,7 +1337,7 @@
           const file = new File([blob], 'color-range-lab.png', { type: 'image/png' });
           if (coarsePointer && navigator.canShare && navigator.canShare({ files: [file] })) {
             try {
-              await navigator.share({ files: [file], title: 'Color Range' });
+              await navigator.share({ files: [file], title: 'Rangeinator' });
               return;
             } catch (err) {
               if (err && err.name === 'AbortError') return;

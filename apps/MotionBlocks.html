@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>MotionBlocks · Accidental Graphics</title>
+  <title>Pixelportinator · Accidental Graphics</title>
   <meta name="description" content="Draw with solid colour blocks, draw a motion path, and animate the drawing along it.">
   <link rel="stylesheet" href="../css/style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -148,7 +148,7 @@
     <div id="controls">
       <header class="tool-head">
         <div class="tool-head__row">
-          <h1 class="tool-title">MotionBlocks</h1>
+          <h1 class="tool-title">Pixelportinator</h1>
           <span data-settings-toggle-slot></span>
         </div>
         <p class="tool-lede">Draw with solid colour blocks, then press Play and the drawing moves. Draw your own motion path with Path, or press Randomize for a surprise.</p>
@@ -174,7 +174,7 @@
         <div class="motion-group-body">
           <div class="field field--inline">
             <label for="projectName">Name</label>
-            <input id="projectName" type="text" value="MotionBlocks" autocomplete="off" spellcheck="false">
+            <input id="projectName" type="text" value="Pixelportinator" autocomplete="off" spellcheck="false">
           </div>
           <div class="motion-canvas-size">
             <label for="canvasSizePreset">Canvas</label>
@@ -1513,7 +1513,7 @@ let recording = null;
 const exportStatus = () => document.getElementById('exportStatus');
 
 function getProjectSlug(){
-  return (projectNameInput.value || 'MotionBlocks').trim().replace(/[^a-z0-9-_]+/gi, '_') || 'MotionBlocks';
+  return (projectNameInput.value || 'Pixelportinator').trim().replace(/[^a-z0-9-_]+/gi, '_') || 'Pixelportinator';
 }
 
 function timestamp(){

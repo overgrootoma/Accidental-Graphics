@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Sideslide · Accidental Graphics</title>
+  <title>Slidinator · Accidental Graphics</title>
   <meta name="description" content="Pick a thin strip of an image, cut it into slices and let every slice swing sideways, painting as it goes.">
   <link rel="stylesheet" href="../../css/style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -218,10 +218,10 @@
     <div id="controls">
       <header class="tool-head">
         <div class="tool-head__row">
-          <h1 class="tool-title">Sideslide</h1>
+          <h1 class="tool-title">Slidinator</h1>
           <span data-settings-toggle-slot></span>
         </div>
-        <p class="tool-lede">Pick a thin strip of an image. Sideslide cuts it into slices and lets every slice swing sideways, painting as it goes. Try a preset, then make it your own.</p>
+        <p class="tool-lede">Pick a thin strip of an image. Slidinator cuts it into slices and lets every slice swing sideways, painting as it goes. Try a preset, then make it your own.</p>
         <div class="tool-actions">
           <button type="button" id="bImport">Import image</button>
           <button type="button" id="bSample">Sample image</button>
@@ -1092,7 +1092,7 @@ function saveProject(){
 function loadProject(text){
   let d;
   try { d = JSON.parse(text); } catch { alert('Not a valid project file.'); return; }
-  if (!d || d.app !== 'sideslide'){ alert('This is not a Sideslide project.'); return; }
+  if (!d || d.app !== 'sideslide'){ alert('This is not a Slidinator project.'); return; }
   Object.assign(P, DEFAULTS, d.params || {});
   seed = d.seed ?? seed;
   for (const k in KEYS) delete KEYS[k];
