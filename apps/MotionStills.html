@@ -14,11 +14,13 @@
   <link rel="stylesheet" href="../css/nav.css">
   <link rel="stylesheet" href="../css/data.css">
 <link rel="stylesheet" href="../css/tool.css">
+  <link rel="stylesheet" href="../css/guide.css">
   <script defer src="../scripts/navConfig.js"></script>
   <script defer src="../scripts/navMenu.js"></script>
   <script src="../scripts/dataLayer.js"></script>
   <script defer src="../scripts/settingsToggle.js" data-panel="#controls"></script>
   <script src="../scripts/savedSettings.js"></script>
+  <script src="../scripts/guide.js"></script>
   <script src="Isolation/encoders.js"></script>
   <style>
     /* Layers: the list reads top to bottom like the stack (top layer first). */
@@ -186,7 +188,6 @@
     html body.tool-ui:not(#_) #controls details.motion-sub[open] > summary::after { content: "\2212"; }
     html body.tool-ui:not(#_) #controls .motion-sub__body { display: grid; gap: 14px; padding: 2px 0 6px; }
 
-    .canvas-prompt small { display: block; margin-top: 8px; font-size: 12px; opacity: .65; }
   </style>
 </head>
 
@@ -202,7 +203,7 @@
         </div>
         <p class="tool-lede">Upload a video clip, press Play and watch everything that moves paint its own path. Play with the brush to change the trails. Add more clips to stack them as layers.</p>
         <div class="tool-actions">
-          <label class="motion-file-button motion-file-button--primary">
+          <label class="motion-file-button motion-file-button--primary" id="importLabel">
             <span>Import video</span>
             <input id="file" type="file" accept="video/*,.mp4,.mov,.m4v,.webm" multiple>
           </label>
@@ -444,7 +445,6 @@
 
     <!-- Right: Canvas -->
     <div class="canvas-stage">
-      <div class="canvas-prompt" id="playPrompt">Import a video clip to start</div>
       <canvas id="canvas"></canvas>
       <div class="motion-playhead ag-data" id="playhead" aria-hidden="true" hidden>
         <span class="motion-playhead__fill"></span>
@@ -486,7 +486,7 @@ const fileInput = document.getElementById('file');
 const webcamBtn = document.getElementById('webcamBtn');
 const sampleBtn = document.getElementById('sampleBtn');
 const canvas = document.getElementById('canvas');
-const playPrompt = document.getElementById('playPrompt');
+const importLabel = document.getElementById('importLabel');
 const playBtn = document.getElementById('play');
 const replayAllBtn = document.getElementById('replayAll');
 const clearBtn = document.getElementById('clear');
@@ -1451,8 +1451,11 @@ function resetProjectToNewCanvas(){
 function setPlaying(on){
   isPlaying = on;
   playBtn.setAttribute('aria-pressed', String(on));
-  if(on) hasPlayed = true;
-  if(on) hidePlayPrompt();
+  if(on){
+    hasPlayed = true;
+    guide.finish();
+    hidePlayPrompt();
+  }
   else if(!soloLayerId) showPlayPrompt();
 }
 
@@ -2518,20 +2521,31 @@ function renderLayers(){
   }
 }
 
-// ---------- Prompt ----------
-let playPromptVisible = true;
+// ---------- First-run guide (scripts/guide.js) ----------
+// Empty canvas: "import a clip" with the buttons right there, Import pulses in the panel.
+// With a clip: "press Play", Play pulses. Once something has played the guidance is done.
 let hasPlayed = false;
+const guide = AGGuide.create({id: 'motionstills', stage: canvasStage});
 function showPlayPrompt(){
-  if(!playPrompt) return;
   if(!hasVideoSource()){
-    playPrompt.innerHTML = 'Import a video clip to start<small>or press Sample clip</small>';
-  } else if(!isPlaying && !hasPlayed){
-    playPrompt.textContent = 'Press Play';
+    guide.show({
+      title: 'Import a video clip to start',
+      actions: [
+        {label: 'Import video', primary: true, onClick: () => fileInput.click()},
+        {label: 'Sample clip', onClick: () => openVideoSampleModal('layer')},
+      ],
+      pulse: importLabel,
+    });
+  } else if(!isPlaying && !hasPlayed && !guide.done){
+    guide.show({
+      title: 'Press Play',
+      text: 'and watch what moves paint its path',
+      actions: [{label: 'Play', primary: true, onClick: playAll}],
+      pulse: playBtn,
+    });
   } else {
-    return;
+    hidePlayPrompt();
   }
-  playPromptVisible = true;
-  playPrompt.classList.remove('hidden');
 }
 
 function resetPlayPrompt(){
@@ -2539,9 +2553,7 @@ function resetPlayPrompt(){
 }
 
 function hidePlayPrompt(){
-  if(!playPrompt || !playPromptVisible) return;
-  playPromptVisible = false;
-  playPrompt.classList.add('hidden');
+  guide.hide();
 }
 
 function buildVideoSampleGrid() {

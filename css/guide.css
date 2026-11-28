@@ -1,0 +1,111 @@
+/* Accidental Graphics: first-run guide (scripts/guide.js).
+   .ag-guide        the hint card in the middle of the canvas stage, with real buttons
+   .ag-guide-pulse  a panel button that gently pulses blue while it is the next step */
+
+:root {
+  --ag-guide-blue: #3d7bff;
+}
+
+html body .ag-guide {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 4;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 0;
+  transform: translate(-50%, -50%);
+  color: var(--ui-faint, rgba(255, 255, 255, 0.42));
+  font-family: var(--ui-text, ui-monospace, Menlo, monospace);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+  pointer-events: none;
+}
+html body .ag-guide[hidden] { display: none; }
+html body .ag-guide.is-in {
+  animation: ag-guide-in var(--ag-dur-3, 420ms) var(--ag-ease-out, ease-out) both;
+}
+html body .ag-guide__title {
+  color: var(--ui-fg, #fff);
+  font-family: var(--ui-display, "Doto", system-ui, sans-serif);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+html body .ag-guide__text[hidden],
+html body .ag-guide__actions[hidden] { display: none; }
+html body .ag-guide__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+  pointer-events: auto;
+}
+html body .ag-guide .ag-guide__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 36px;
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px solid var(--ui-line-strong, rgba(255, 255, 255, 0.55));
+  border-radius: 0;
+  background: var(--ui-bg, #000);
+  box-shadow: none;
+  color: var(--ui-fg, #fff);
+  font-family: var(--ui-display, "Doto", system-ui, sans-serif);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background var(--ag-dur-1, 120ms) var(--ag-ease-out, ease-out),
+              border-color var(--ag-dur-1, 120ms) var(--ag-ease-out, ease-out);
+}
+html body .ag-guide .ag-guide__button:hover {
+  border-color: var(--ui-fg, #fff);
+  background: var(--ui-hover, rgba(255, 255, 255, 0.08));
+}
+html body .ag-guide .ag-guide__button:focus-visible {
+  outline: 2px solid var(--ui-fg, #fff);
+  outline-offset: 2px;
+}
+html body .ag-guide .ag-guide__button.is-primary {
+  border-color: var(--ag-guide-blue);
+  background: var(--ag-guide-blue);
+  color: #fff;
+}
+html body .ag-guide .ag-guide__button.is-primary:hover {
+  border-color: var(--ag-guide-blue);
+  background: color-mix(in srgb, var(--ag-guide-blue) 85%, #fff);
+}
+
+/* An animation outranks the panel's own box-shadow: none without !important. */
+.ag-guide-pulse {
+  animation: ag-guide-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes ag-guide-in {
+  from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)); }
+  to   { opacity: 1; transform: translate(-50%, -50%); }
+}
+@keyframes ag-guide-pulse {
+  0%   { box-shadow: 0 0 0 1px var(--ag-guide-blue), 0 0 0 1px color-mix(in srgb, var(--ag-guide-blue) 60%, transparent); }
+  70%  { box-shadow: 0 0 0 1px var(--ag-guide-blue), 0 0 0 9px color-mix(in srgb, var(--ag-guide-blue) 0%, transparent); }
+  100% { box-shadow: 0 0 0 1px var(--ag-guide-blue), 0 0 0 9px color-mix(in srgb, var(--ag-guide-blue) 0%, transparent); }
+}
+@keyframes ag-guide-hold {
+  to { box-shadow: 0 0 0 2px var(--ag-guide-blue); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body .ag-guide.is-in { animation: none; }
+  .ag-guide-pulse { animation: ag-guide-hold 1ms forwards; }
+}

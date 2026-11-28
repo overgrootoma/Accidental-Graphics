@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="../css/nav.css">
   <link rel="stylesheet" href="../css/data.css">
   <link rel="stylesheet" href="../css/tool.css">
+  <link rel="stylesheet" href="../css/guide.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Doto:wght,ROND@100..900,0..100&display=swap" rel="stylesheet">
@@ -18,6 +19,7 @@
   <script src="../scripts/dataLayer.js"></script>
   <script defer src="../scripts/settingsToggle.js" data-panel="#controls"></script>
   <script src="../scripts/savedSettings.js"></script>
+  <script src="../scripts/guide.js"></script>
   <script defer src="../scripts/sampleMedia.js"></script>
   <style>
     /* Layer cards (built in renderLayerList). Controls take their look from css/tool.css. */
@@ -168,7 +170,7 @@
         </div>
         <p class="tool-lede">Pull colour bands out of images and stack them. Each image is a layer you can move, scale and reorder.</p>
         <div class="tool-actions">
-          <label class="file-button">
+          <label class="file-button" id="importLabel">
             Import image
             <input id="imageInput" type="file" accept="image/*" multiple>
           </label>
@@ -191,7 +193,6 @@
 
     <div class="canvas-stage">
       <canvas id="canvas" aria-label="Color Range canvas"></canvas>
-      <div class="tool-empty" id="emptyState"><strong>No image yet</strong>Import an image or choose a sample to start.</div>
       <div class="stage-overlay" id="pickHint">Click to pick a colour</div>
       <div class="probe-ring" id="probeRing"></div>
       <div class="probe-loupe" id="probeLoupe" aria-hidden="true">
@@ -613,10 +614,27 @@
         });
       }
 
-      const emptyState = document.getElementById('emptyState');
+      // First-run guide (scripts/guide.js): an empty canvas asks for an image, Import pulses.
+      const guide = AGGuide.create({ id: 'colorrange', stage: canvas.closest('.canvas-stage') });
+      let guideHas = null;
       function syncEmpty() {
         const has = layers.length > 0;
-        if (emptyState) emptyState.hidden = has;
+        if (has !== guideHas) {
+          guideHas = has;
+          if (has) {
+            guide.finish();
+            guide.hide();
+          } else {
+            guide.show({
+              title: 'Import an image to start',
+              actions: [
+                { label: 'Import image', primary: true, onClick: () => fileInput.click() },
+                { label: 'Samples', onClick: () => openSampleModal() },
+              ],
+              pulse: document.getElementById('importLabel'),
+            });
+          }
+        }
         if (exportBtn) exportBtn.disabled = !has;
         if (clearBtn) clearBtn.disabled = !has;
       }
