@@ -51,6 +51,26 @@
       "hidden": false
     },
     {
+      "name": "MotionBlocks",
+      "link": "apps/MotionBlocks.html",
+      "year": "2026",
+      "cover": "images/covers/motionblocks.mp4",
+      "description": "Draw with colour blocks and set the drawing in motion.",
+      "archived": false,
+      "in_menu": false,
+      "hidden": false
+    },
+    {
+      "name": "Sideslide",
+      "link": "apps/Sideslide/index.html",
+      "year": "2026",
+      "cover": "images/covers/sideslide.mp4",
+      "description": "Slice a strip of an image and let the slices swing and paint.",
+      "archived": false,
+      "in_menu": false,
+      "hidden": false
+    },
+    {
       "name": "PhotoGrid",
       "link": "apps/fotogrid.html",
       "year": "2025",
@@ -96,6 +116,16 @@
       "year": "2025",
       "cover": "images/covers/selectorman.mp4",
       "description": "Select parts of an image and let each part move on its own.",
+      "archived": true,
+      "in_menu": false,
+      "hidden": false
+    },
+    {
+      "name": "PhantomStills",
+      "link": "archiveApps/PhantomStills.html",
+      "year": "2026",
+      "cover": "images/covers/phantomstills.mp4",
+      "description": "Glitchy motion trails from generated footage, no video needed.",
       "archived": true,
       "in_menu": false,
       "hidden": false

@@ -1,0 +1,1748 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MotionBlocks · Accidental Graphics</title>
+  <meta name="description" content="Draw with solid colour blocks, draw a motion path, and animate the drawing along it.">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Doto:wght,ROND@100..900,0..100&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" sizes="16x16" href="../images/face cursor.png">
+  <link rel="stylesheet" href="../css/nav.css">
+  <link rel="stylesheet" href="../css/data.css">
+  <link rel="stylesheet" href="../css/tool.css">
+  <link rel="stylesheet" href="../css/guide.css">
+  <script defer src="../scripts/navConfig.js"></script>
+  <script defer src="../scripts/navMenu.js"></script>
+  <script defer src="../scripts/cursor.js"></script>
+  <script src="../scripts/dataLayer.js"></script>
+  <script defer src="../scripts/settingsToggle.js" data-panel="#controls"></script>
+  <script src="../scripts/savedSettings.js"></script>
+  <script src="../scripts/guide.js"></script>
+  <style>
+    /* ---------- Layout (same as Color Range) ---------- */
+    @media (min-width: 901px) {
+      body.panel-ui-page:not(.ag-sheet) .canvas-stage { align-self: flex-start; height: calc(100dvh - 72px - 34px); flex: 1 1 0; }
+    }
+    /* Margin around the drawing for the lab data (css/data.css), which sits outside the canvas. */
+    body.panel-ui-page .canvas-stage { box-sizing: border-box; padding: var(--ag-hud-band, 22px) var(--ag-hud-side, 16px); }
+    body.ag-sheet.panel-ui-page { height: 100dvh; overflow: hidden; --ag-nav-h: 72px; }
+    @media (max-width: 480px) { body.ag-sheet.panel-ui-page { --ag-nav-h: 60px; } }
+    body.ag-sheet.panel-ui-page #main {
+      height: calc(100dvh - var(--ag-nav-h) - var(--ag-sheet-h, 0px));
+      min-height: 0; padding: 0; overflow: hidden; border-top: 0;
+      flex: none;
+    }
+    body.ag-sheet.panel-ui-page .canvas-stage { flex: 1 1 auto; min-height: 0; padding: var(--ag-hud-band, 18px) var(--ag-hud-side, 0px); }
+    body.ag-sheet .app-year { display: none; }
+
+    /* ---------- Canvas: the drawing and an overlay (grid, path, brush) stacked ---------- */
+    .canvas-wrap { position: relative; flex: none; }
+    .canvas-wrap canvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #overlay {
+      touch-action: none;
+      cursor: crosshair;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    #overlay[data-tool="path"] { cursor: copy; }
+    #overlay[data-tool="erase"] { cursor: cell; }
+    #overlay[data-picking] { cursor: copy; }
+
+    /* ---------- Panel bits only this tool has ---------- */
+    html body.tool-ui:not(#_) #controls .tool-modes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    html body.tool-ui:not(#_) #controls .mb-text-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 6px;
+    }
+    html body.tool-ui:not(#_) #controls .mb-text-row button { width: auto; padding: 0 14px; }
+
+    /* Colour picker */
+    html body.tool-ui:not(#_) #controls .picker { display: grid; gap: 8px; }
+    html body.tool-ui:not(#_) #controls .picker-top {
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr) auto auto;
+      align-items: stretch;
+      gap: 6px;
+    }
+    html body.tool-ui:not(#_) #controls .picker-top button { width: auto; padding: 0 10px; }
+    html body.tool-ui:not(#_) #controls .picker-preview { min-height: 32px; border: 1px solid var(--ui-line-strong); }
+    html body.tool-ui:not(#_) #controls :is(.picker-sv, .picker-hue) {
+      position: relative;
+      border: 1px solid var(--ui-line-strong);
+      touch-action: none;
+    }
+    html body.tool-ui:not(#_) #controls .picker-sv { height: 140px; cursor: crosshair; }
+    html body.tool-ui:not(#_) #controls .picker-hue { height: 16px; cursor: ew-resize; }
+    html body.tool-ui:not(#_) #controls :is(.picker-sv, .picker-hue):focus-visible { outline: 1px solid var(--ui-fg); outline-offset: 2px; }
+    html body.tool-ui:not(#_) #controls :is(.picker-sv, .picker-hue) canvas { display: block; width: 100%; height: 100%; }
+    html body.tool-ui:not(#_) #controls .picker-knob {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    html body.tool-ui:not(#_) #controls .picker-hue .picker-knob { top: 50%; width: 6px; height: 22px; }
+    html body.tool-ui:not(#_) #controls .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      min-height: 24px;
+    }
+    html body.tool-ui:not(#_) #controls .chip-row__label { flex: 0 0 92px; color: var(--ui-muted); font-size: 12px; }
+    html body.tool-ui:not(#_) #controls .chip-row__empty { color: var(--ui-faint); font-size: 11px; }
+    html body.tool-ui:not(#_) #controls button:is(.chip, .chip-add) {
+      width: 24px;
+      min-width: 0;
+      height: 24px;
+      min-height: 0;
+      padding: 0;
+      border: 1px solid var(--ui-line-strong);
+    }
+    html body.tool-ui:not(#_) #controls button.chip-add { font-family: var(--ui-text); font-size: 14px; }
+    html body.tool-ui:not(#_) #controls button.chip:hover { border-color: var(--ui-fg); }
+    html body.tool-ui:not(#_) #controls button.chip.is-active { outline: 1px solid var(--ui-fg); outline-offset: 2px; color: inherit; }
+    html body.tool-ui:not(#_) #controls button.chip.is-linked { outline: 2px solid var(--ag-onboard-blue, #3d7bff); outline-offset: 2px; }
+    html body.tool-ui:not(#_) #controls .swatches {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 6px;
+    }
+    html body.tool-ui:not(#_) #controls .swatches button.chip { width: 100%; height: 28px; }
+    html body.tool-ui:not(#_) #controls .picker-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border: 1px solid var(--ui-line-strong);
+      color: var(--ui-fg);
+      font-size: 11px;
+    }
+    html body.tool-ui:not(#_) #controls .picker-link[hidden] { display: none; }
+    html body.tool-ui:not(#_) #controls .picker-link button { width: auto; min-height: 26px; padding: 0 10px; }
+    html body.tool-ui:not(#_) #controls [hidden] { display: none; }
+
+    body.ag-sheet #controls .picker-sv { height: 120px; }
+    body.ag-sheet #controls :is(.chip, .chip-add) { width: 32px; height: 32px; }
+  </style>
+</head>
+
+<body class="app-page panel-ui-page tool-ui">
+  <div id="main">
+    <div id="controls">
+      <header class="tool-head">
+        <div class="tool-head__row">
+          <h1 class="tool-title">MotionBlocks</h1>
+          <span data-settings-toggle-slot></span>
+        </div>
+        <p class="tool-lede">Draw with solid colour blocks, then press Play and the drawing moves. Draw your own motion path with Path, or press Randomize for a surprise.</p>
+        <div class="mode-buttons tool-modes" role="group" aria-label="Tools">
+          <button type="button" data-tool="draw" title="Draw blocks (B)">Draw</button>
+          <button type="button" data-tool="path" title="Draw a motion path (P)">Path</button>
+          <button type="button" data-tool="erase" title="Erase blocks (E)">Erase</button>
+        </div>
+        <div class="tool-actions">
+          <button id="playBtn" type="button" title="Play / pause (Space)">Play</button>
+          <button id="stopBtn" type="button" title="Back to the drawing (Esc)">Stop</button>
+          <button id="randomBtn" type="button" title="New random motion for your drawing (R)">Randomize</button>
+          <button id="resetBtn" type="button" title="Clear the drawing and path, and restore every setting (undo with Cmd+Z)">Reset</button>
+          <button id="exportBtn" type="button" class="is-primary is-wide">Export</button>
+        </div>
+      </header>
+
+      <!-- Groups are generated from SCHEMA below -->
+      <div id="paramGroups"></div>
+
+      <details class="motion-group">
+        <summary>Project</summary>
+        <div class="motion-group-body">
+          <div class="field field--inline">
+            <label for="projectName">Name</label>
+            <input id="projectName" type="text" value="MotionBlocks" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="motion-canvas-size">
+            <label for="canvasSizePreset">Canvas</label>
+            <select id="canvasSizePreset">
+              <option value="screen">Fit screen</option>
+              <option value="1920x1080">1920 x 1080</option>
+              <option value="1280x720" selected>1280 x 720</option>
+              <option value="1024x768">1024 x 768</option>
+              <option value="1080x1080">1080 x 1080</option>
+              <option value="1080x1350">1080 x 1350</option>
+              <option value="1080x1920">1080 x 1920</option>
+              <option value="custom">Custom</option>
+            </select>
+            <input id="canvasWidthInput" type="number" min="320" max="4096" step="1" value="1280" inputmode="numeric" aria-label="Canvas width">
+            <input id="canvasHeightInput" type="number" min="240" max="4096" step="1" value="720" inputmode="numeric" aria-label="Canvas height">
+          </div>
+          <p class="tool-hint">Keys: B draw · P path · E erase · Space play / pause · R randomize · S save PNG · Esc stop · Cmd+Z undo</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="canvas-stage" id="stage">
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="canvas"></canvas>
+        <canvas id="overlay" data-tool="draw" aria-label="Drawing canvas"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="app-year">2026 Accidental Graphics</div>
+
+<script>
+/* MotionBlocks
+   You draw on a grid: every cell you touch becomes one block with one fixed colour.
+   A motion system (a drawn path, waves, swirls, falls ...) moves every block over a looping
+   phase; per-block delays ("stagger") turn the rigid drawing into flowing motion, and
+   trails / echoes leave solid colour streaks behind it.
+*/
+'use strict';
+
+const TAU = Math.PI * 2;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const fract = x => x - Math.floor(x);
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+const PALETTES = {
+  field:   ['#8f93d8', '#7a7a2e', '#b3622a', '#eceaf6', '#4c86f0', '#3e4a1c'],
+  primary: ['#ff2a1f', '#2950ff', '#ffd400', '#ffffff', '#00b050', '#ff8ac6'],
+  acid:    ['#c6ff00', '#ff3fa4', '#00c26e', '#2997ff', '#ffffff', '#7209b7'],
+  thermal: ['#fff6c8', '#f9b232', '#ff7a00', '#e0452b', '#8a1a5b', '#2b0b4f'],
+  vapor:   ['#e0fbfc', '#4cc9f0', '#4361ee', '#f72585', '#7209b7', '#3a0ca3'],
+  sky:     ['#ffffff', '#c9d6e8', '#8fb6f5', '#4c86f0', '#2997ff', '#1d3d8a'],
+  mono:    ['#ffffff', '#d9d9d9', '#a6a6a6', '#737373', '#4d4d4d', '#2997ff'],
+};
+
+const DEFAULTS = {
+  tool: 'draw', brushSize: 2, grid: 16, colorMode: 'single', palette: 'field', color: '#8f93d8',
+  showGrid: true, text: 'CM2',
+  mode: 'path', pathShape: 'figure8', anchor: 'center', formation: 1, rotate: false, pingpong: true,
+  loop: 4, speed: 1, amount: 0.6, stagger: 0.3, staggerBy: 'x', easing: 'smooth', steps: 8, snap: true,
+  blockSize: 1, blockStyle: 'fill', outlineColor: '#ffffff', trail: 0, echoes: 10, echoGap: 0.006,
+  echoFade: false, bg: '#000000', showPath: true,
+  expPng: true, expPngT: false, expVideo: false, videoLoops: 2, videoFps: '30', warmup: true,
+};
+
+const P = {...DEFAULTS};
+
+// ---------- noise (for scatter / shift) ----------
+function hash3(x, y, z){
+  let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(z | 0, 1440670441) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967295;
+}
+
+function noise3(x, y, z){
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  const xf = x - xi, yf = y - yi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
+  const c = (dx, dy, dz) => hash3(xi + dx, yi + dy, zi + dz);
+  const x00 = lerp(c(0, 0, 0), c(1, 0, 0), u), x10 = lerp(c(0, 1, 0), c(1, 1, 0), u);
+  const x01 = lerp(c(0, 0, 1), c(1, 0, 1), u), x11 = lerp(c(0, 1, 1), c(1, 1, 1), u);
+  return lerp(lerp(x00, x10, v), lerp(x01, x11, v), w);
+}
+
+// ---------- DOM ----------
+const canvas = document.getElementById('canvas');
+const dispCtx = canvas.getContext('2d');
+const overlay = document.getElementById('overlay');
+const overCtx = overlay.getContext('2d');
+const canvasWrap = document.getElementById('canvasWrap');
+const stage = document.getElementById('stage');
+const playBtn = document.getElementById('playBtn');
+const stopBtn = document.getElementById('stopBtn');
+const exportBtn = document.getElementById('exportBtn');
+const resetBtn = document.getElementById('resetBtn');
+const randomBtn = document.getElementById('randomBtn');
+const toolButtons = [...document.querySelectorAll('[data-tool]')].filter(b => b.tagName === 'BUTTON');
+const projectNameInput = document.getElementById('projectName');
+const canvasSizePresetEl = document.getElementById('canvasSizePreset');
+const canvasWidthInput = document.getElementById('canvasWidthInput');
+const canvasHeightInput = document.getElementById('canvasHeightInput');
+const paramGroups = document.getElementById('paramGroups');
+
+let W = 1280, H = 720;
+const trailCanvas = document.createElement('canvas');   // accumulating motion layer (transparent)
+const trailCtx = trailCanvas.getContext('2d');
+const gridCanvas = document.createElement('canvas');    // cached grid lines for the overlay
+const gridCtx = gridCanvas.getContext('2d');
+
+// ---------- the drawing ----------
+// blocks: "col,row" -> {c, r, color, order}; objects are replaced, never mutated, so undo can copy the Map
+let blocks = new Map();
+let orderSeed = 0;
+let list = [];          // render list, rebuilt when the drawing changes
+let listDirty = true;
+const info = {cx: 0, cy: 0, maxHy: 0, maxDist: 1};
+
+const key = (c, r) => `${c},${r}`;
+
+function rebuildList(){
+  const G = P.grid;
+  list = [...blocks.values()].map(b => ({...b, hx: b.c * G + G / 2, hy: b.r * G + G / 2}));
+  const n = list.length;
+  listDirty = false;
+  if(!n) return;
+  let sx = 0, sy = 0, minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for(const b of list){
+    sx += b.hx; sy += b.hy;
+    minX = Math.min(minX, b.hx); maxX = Math.max(maxX, b.hx);
+    minY = Math.min(minY, b.hy); maxY = Math.max(maxY, b.hy);
+  }
+  info.cx = sx / n; info.cy = sy / n; info.maxHy = maxY;
+  info.maxDist = Math.max(1, ...list.map(b => Math.hypot(b.hx - info.cx, b.hy - info.cy)));
+  const colors = [...new Set([...list].sort((a, b) => a.order - b.order).map(b => b.color))];
+  const byOrder = [...list].sort((a, b) => a.order - b.order);
+  byOrder.forEach((b, i) => { b.orderRank = n > 1 ? i / (n - 1) : 0; });
+  for(const b of list){
+    const rand = hash3(b.c, b.r, 11);
+    const ox = b.hx - info.cx, oy = b.hy - info.cy, len = Math.hypot(ox, oy);
+    const ra = hash3(b.c, b.r, 12) * TAU;
+    b.rand = rand;
+    // explode direction: away from the centre, nudged by a fixed random angle
+    b.dirX = len > 1 ? ox / len * 0.75 + Math.cos(ra) * 0.5 : Math.cos(ra);
+    b.dirY = len > 1 ? oy / len * 0.75 + Math.sin(ra) * 0.5 : Math.sin(ra);
+    b.delay = {
+      none: 0,
+      x: maxX > minX ? (b.hx - minX) / (maxX - minX) : 0,
+      y: maxY > minY ? (b.hy - minY) / (maxY - minY) : 0,
+      distance: len / info.maxDist,
+      order: b.orderRank,
+      color: colors.length > 1 ? colors.indexOf(b.color) / (colors.length - 1) : 0,
+      random: rand,
+    };
+  }
+  list.sort((a, b) => (a.color < b.color ? -1 : a.color > b.color ? 1 : 0));   // fewer fillStyle switches
+}
+
+function markDirty(){
+  listDirty = true;
+  if(state !== 'playing') renderStill();
+  refreshDrawingColors();
+}
+
+// ---------- history ----------
+const history = [];
+function pushHistory(withSettings = false){
+  history.push({blocks: new Map(blocks), customPath, pathShape: P.pathShape, settings: withSettings ? {...P} : null});
+  if(history.length > 60) history.shift();
+}
+
+function undo(){
+  const h = history.pop();
+  if(!h) return;
+  if(linkedColor) unlinkColor();
+  blocks = h.blocks;
+  customPath = h.customPath;
+  if(h.settings) restoreSettings(h.settings);
+  setParam('pathShape', h.pathShape);
+  pathDirty = true;
+  markDirty();
+  updateGuide();
+}
+
+// ---------- paths ----------
+let customPath = null;   // [{x, y}] in canvas px, smoothed
+let pathDirty = true;
+let path = null;         // {pts, cum, len, closed}
+
+function builtinPath(shape){
+  const cx = W / 2, cy = H / 2, ax = W * 0.36, ay = H * 0.34, N = 480;
+  const pts = [];
+  let closed = true;
+  for(let i = 0; i < N; i++){
+    const t = i / N * TAU, s = i / (N - 1);
+    switch(shape){
+      case 'circle':  pts.push({x: cx + ax * 0.75 * Math.cos(t), y: cy + ay * Math.sin(t)}); break;
+      case 'flower':  pts.push({x: cx + ax * 0.9 * Math.cos(3 * t) * Math.cos(t), y: cy + ay * 1.1 * Math.cos(3 * t) * Math.sin(t)}); break;
+      case 'spiral': {
+        closed = false;
+        const r = s * Math.min(W, H) * 0.44, a = s * TAU * 3;
+        pts.push({x: cx + r * Math.cos(a) * W / Math.max(W, H) * 1.4, y: cy + r * Math.sin(a)});
+        break;
+      }
+      case 'zigzag':
+        closed = false;
+        pts.push({x: lerp(W * 0.1, W * 0.9, s), y: cy + ay * (Math.abs(fract(s * 3) * 2 - 1) * 2 - 1)});
+        break;
+      case 'wave':
+        closed = false;
+        pts.push({x: lerp(W * 0.1, W * 0.9, s), y: cy + ay * Math.sin(s * TAU * 2)});
+        break;
+      default:        pts.push({x: cx + ax * Math.sin(t), y: cy + ay * 0.9 * Math.sin(2 * t)});    // figure 8
+    }
+  }
+  return {pts, closed};
+}
+
+function chaikin(pts, iterations){
+  for(let k = 0; k < iterations; k++){
+    const out = [pts[0]];
+    for(let i = 0; i < pts.length - 1; i++){
+      const a = pts[i], b = pts[i + 1];
+      out.push({x: a.x * 0.75 + b.x * 0.25, y: a.y * 0.75 + b.y * 0.25}, {x: a.x * 0.25 + b.x * 0.75, y: a.y * 0.25 + b.y * 0.75});
+    }
+    out.push(pts[pts.length - 1]);
+    pts = out;
+  }
+  return pts;
+}
+
+function buildPath(){
+  let src;
+  if(P.pathShape === 'custom' && customPath && customPath.length > 1){
+    const first = customPath[0], last = customPath[customPath.length - 1];
+    src = {pts: customPath, closed: Math.hypot(first.x - last.x, first.y - last.y) < Math.min(W, H) * 0.05};
+  } else {
+    src = builtinPath(P.pathShape);
+  }
+  const pts = src.closed ? [...src.pts, src.pts[0]] : src.pts;
+  const cum = [0];
+  for(let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+  path = {pts, cum, len: cum[cum.length - 1] || 1, closed: src.closed};
+  path.start = samplePath(0, {});
+  pathDirty = false;
+}
+
+// position + tangent angle at u in [0,1] along the arc length
+function samplePath(u, out){
+  const {pts, cum, len} = path;
+  const target = clamp(u, 0, 1) * len;
+  let lo = 0, hi = cum.length - 1;
+  while(hi - lo > 1){
+    const mid = (lo + hi) >> 1;
+    if(cum[mid] < target) lo = mid; else hi = mid;
+  }
+  const a = pts[lo], b = pts[hi] || a;
+  const seg = cum[hi] - cum[lo] || 1;
+  const t = (target - cum[lo]) / seg;
+  out.x = lerp(a.x, b.x, t);
+  out.y = lerp(a.y, b.y, t);
+  out.a = Math.atan2(b.y - a.y, b.x - a.x);
+  return out;
+}
+
+// ---------- motion ----------
+const bounceOut = x => {
+  const n = 7.5625, d = 2.75;
+  if(x < 1 / d) return n * x * x;
+  if(x < 2 / d) return n * (x -= 1.5 / d) * x + 0.75;
+  if(x < 2.5 / d) return n * (x -= 2.25 / d) * x + 0.9375;
+  return n * (x -= 2.625 / d) * x + 0.984375;
+};
+
+const EASE = {
+  linear: x => x,
+  smooth: x => x * x * (3 - 2 * x),
+  elastic: x => (x <= 0 || x >= 1) ? x : Math.pow(2, -10 * x) * Math.sin((x * 10 - 0.75) * TAU / 3) + 1,
+  bounce: bounceOut,
+  steps: x => Math.floor(x * P.steps) / P.steps,
+};
+
+const MODES = {
+  path:    'Follow Path',
+  wave:    'Wave',
+  pulse:   'Pulse',
+  swirl:   'Swirl',
+  explode: 'Explode',
+  fall:    'Fall',
+  shift:   'Row Shift',
+  scatter: 'Scatter',
+};
+
+const tmpSample = {};
+
+// where block b is at loop phase `phase` (null = its drawn home position)
+function blockPos(b, phase, out){
+  out.x = b.hx; out.y = b.hy;
+  if(phase === null) return out;
+  const p = fract(phase - P.stagger * b.delay[P.staggerBy]);
+  const ease = EASE[P.easing] || EASE.linear;
+  const A = P.amount;
+  const ox = b.hx - info.cx, oy = b.hy - info.cy;
+  const R = Math.min(W, H) * 0.5;
+
+  switch(P.mode){
+    case 'path': {
+      let u = p;
+      if(!path.closed && P.pingpong) u = p < 0.5 ? p * 2 : 2 - p * 2;
+      const s = samplePath(ease(u), tmpSample);
+      let fx = ox * P.formation, fy = oy * P.formation;
+      if(P.rotate){
+        const ang = s.a - path.start.a, c = Math.cos(ang), sn = Math.sin(ang);
+        [fx, fy] = [fx * c - fy * sn, fx * sn + fy * c];
+      }
+      if(P.anchor === 'relative'){
+        out.x = info.cx + (s.x - path.start.x) + fx;
+        out.y = info.cy + (s.y - path.start.y) + fy;
+      } else {
+        out.x = s.x + fx;
+        out.y = s.y + fy;
+      }
+      break;
+    }
+    case 'wave': {
+      const e = ease(p);
+      out.x = b.hx + A * W * 0.04 * Math.cos(TAU * e);
+      out.y = b.hy + A * H * 0.2 * Math.sin(TAU * e);
+      break;
+    }
+    case 'pulse': {
+      const k = 1 + A * 1.2 * Math.sin(TAU * ease(p));
+      out.x = info.cx + ox * k;
+      out.y = info.cy + oy * k;
+      break;
+    }
+    case 'swirl': {
+      const turns = Math.max(1, Math.round(A * 4));
+      const e = ease(p), ang = TAU * turns * e;
+      const k = 1 + 0.3 * A * Math.sin(TAU * e);
+      const c = Math.cos(ang), s = Math.sin(ang);
+      out.x = info.cx + (ox * c - oy * s) * k;
+      out.y = info.cy + (ox * s + oy * c) * k;
+      break;
+    }
+    case 'explode': {
+      const s = Math.pow(Math.sin(Math.PI * ease(p)), 2);
+      const dist = A * R * 1.2 * s * (0.4 + b.rand);
+      out.x = b.hx + b.dirX * dist;
+      out.y = b.hy + b.dirY * dist;
+      break;
+    }
+    case 'fall': {
+      // drop to the floor with a bounce during the first half, glide back up in the second
+      const s = p < 0.5 ? bounceOut(p * 2) : 1 - EASE.smooth((p - 0.5) * 2);
+      const floor = Math.max(P.grid * 4, H - P.grid / 2 - info.maxHy);
+      out.y = b.hy + s * lerp(0.25, 1, A) * floor;
+      break;
+    }
+    case 'shift': {
+      const n = Math.max(2, P.steps), e = ease(p) * n;
+      const k = Math.floor(e), f = EASE.smooth(e - k);
+      const o1 = hash3(b.r, k % n, 7), o2 = hash3(b.r, (k + 1) % n, 7);
+      out.x = b.hx + (lerp(o1, o2, f) - 0.5) * 2 * A * W * 0.4;
+      break;
+    }
+    case 'scatter': {
+      // a circle through noise space, so the loop closes seamlessly
+      const e = ease(p), cx = Math.cos(TAU * e) * 0.9, cy = Math.sin(TAU * e) * 0.9;
+      out.x = b.hx + (noise3(b.c * 0.31 + cx + 10, b.r * 0.31 + cy, 1) - 0.5) * 3 * A * W * 0.3;
+      out.y = b.hy + (noise3(b.c * 0.31 + cx, b.r * 0.31 + cy + 20, 2) - 0.5) * 3 * A * H * 0.3;
+      break;
+    }
+  }
+  if(P.snap){
+    const G = P.grid;
+    out.x = Math.round((out.x - G / 2) / G) * G + G / 2;
+    out.y = Math.round((out.y - G / 2) / G) * G + G / 2;
+  }
+  return out;
+}
+
+const tmpPos = {};
+
+function drawBlocks(ctx, phase, alpha){
+  if(listDirty) rebuildList();
+  if(pathDirty) buildPath();
+  if(!list.length) return;
+  const s = Math.max(1, Math.round(P.grid * P.blockSize)), h = s / 2;
+  const fill = P.blockStyle !== 'outline', outline = P.blockStyle !== 'fill';
+  const lw = Math.max(1, Math.round(s * 0.12));
+  ctx.globalAlpha = alpha;
+  ctx.lineWidth = lw;
+  if(P.blockStyle === 'both') ctx.strokeStyle = P.outlineColor;
+  let current = null;
+  for(const b of list){
+    blockPos(b, phase, tmpPos);
+    const x = Math.round(tmpPos.x - h), y = Math.round(tmpPos.y - h);
+    if(b.color !== current){
+      current = b.color;
+      ctx.fillStyle = current;
+      if(P.blockStyle === 'outline') ctx.strokeStyle = current;
+    }
+    if(fill) ctx.fillRect(x, y, s, s);
+    if(outline) ctx.strokeRect(x + lw / 2, y + lw / 2, s - lw, s - lw);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---------- rendering ----------
+let state = 'stopped';       // stopped (edit view) | playing | paused
+let phase = 0;
+let fadeFrames = 0;
+
+function fadeTrail(f60){
+  if(P.trail <= 0){
+    trailCtx.clearRect(0, 0, W, H);
+    return;
+  }
+  if(P.trail >= 1) return;
+  trailCtx.save();
+  trailCtx.globalCompositeOperation = 'destination-out';
+  trailCtx.fillStyle = `rgba(0,0,0,${Math.min(1, Math.pow(1 - P.trail, 2) * f60)})`;
+  trailCtx.fillRect(0, 0, W, H);
+  trailCtx.restore();
+  // 8-bit rounding leaves faint ghosts that never fade out; wipe them now and then
+  if(++fadeFrames % 30 === 0){
+    const img = trailCtx.getImageData(0, 0, W, H), d = img.data;
+    for(let i = 3; i < d.length; i += 4) if(d[i] < 24) d[i] = 0;
+    trailCtx.putImageData(img, 0, 0);
+  }
+}
+
+function renderMotionFrame(f60){
+  fadeTrail(f60);
+  for(let j = P.echoes; j >= 1; j--){
+    drawBlocks(trailCtx, phase - j * P.echoGap, P.echoFade ? 1 - j / (P.echoes + 1) : 1);
+  }
+  drawBlocks(trailCtx, phase, 1);
+  composite();
+}
+
+function composite(){
+  dispCtx.fillStyle = P.bg;
+  dispCtx.fillRect(0, 0, W, H);
+  dispCtx.drawImage(trailCanvas, 0, 0);
+}
+
+// edit view (stopped) shows the drawing at home; paused keeps the frozen motion frame
+function renderStill(){
+  if(state === 'paused'){ composite(); return; }
+  dispCtx.fillStyle = P.bg;
+  dispCtx.fillRect(0, 0, W, H);
+  drawBlocks(dispCtx, null, 1);
+}
+
+function advance(dt){
+  phase = fract(phase + dt * P.speed / Math.max(0.1, P.loop));
+  renderMotionFrame(dt * 60);
+}
+
+function setState(next){
+  if(next === 'playing' && state === 'stopped'){
+    phase = 0;
+    trailCtx.clearRect(0, 0, W, H);
+  }
+  if(next === 'stopped'){
+    phase = 0;
+    trailCtx.clearRect(0, 0, W, H);
+  }
+  state = next;
+  playBtn.textContent = state === 'playing' ? 'Pause' : 'Play';
+  playBtn.classList.toggle('is-active', state === 'playing');
+  if(state === 'playing') hasPlayed = true;
+  if(state !== 'playing') renderStill();
+  updateGuide();
+}
+
+// ---------- overlay: grid, path, brush preview ----------
+const hover = {inside: false, x: 0, y: 0};
+
+function rebuildGridCache(){
+  gridCanvas.width = W; gridCanvas.height = H;
+  gridCtx.clearRect(0, 0, W, H);
+  if(P.grid < 6) return;
+  gridCtx.strokeStyle = 'rgba(255,255,255,0.07)';
+  gridCtx.lineWidth = 1;
+  gridCtx.beginPath();
+  for(let x = P.grid; x < W; x += P.grid){ gridCtx.moveTo(x + 0.5, 0); gridCtx.lineTo(x + 0.5, H); }
+  for(let y = P.grid; y < H; y += P.grid){ gridCtx.moveTo(0, y + 0.5); gridCtx.lineTo(W, y + 0.5); }
+  gridCtx.stroke();
+}
+
+function drawOverlay(){
+  overCtx.clearRect(0, 0, W, H);
+  if(P.showGrid && state !== 'playing') overCtx.drawImage(gridCanvas, 0, 0);
+  if(pathDirty) buildPath();
+
+  const showPath = P.showPath && (P.mode === 'path' || P.tool === 'path');
+  if(showPath && path){
+    overCtx.save();
+    overCtx.globalAlpha = state === 'playing' ? 0.35 : 0.9;
+    overCtx.strokeStyle = '#2997ff';
+    overCtx.lineWidth = Math.max(1.5, Math.min(W, H) / 400);
+    overCtx.setLineDash([8, 8]);
+    overCtx.beginPath();
+    path.pts.forEach(p => overCtx.lineTo(p.x, p.y));
+    overCtx.stroke();
+    overCtx.setLineDash([]);
+    const s = path.start;
+    overCtx.fillStyle = '#2997ff';
+    overCtx.beginPath();
+    overCtx.arc(s.x, s.y, 6, 0, TAU);
+    overCtx.fill();
+    // direction tick
+    overCtx.beginPath();
+    overCtx.moveTo(s.x + Math.cos(s.a) * 18, s.y + Math.sin(s.a) * 18);
+    overCtx.lineTo(s.x + Math.cos(s.a + 2.6) * 10, s.y + Math.sin(s.a + 2.6) * 10);
+    overCtx.lineTo(s.x + Math.cos(s.a - 2.6) * 10, s.y + Math.sin(s.a - 2.6) * 10);
+    overCtx.closePath();
+    overCtx.fill();
+    overCtx.restore();
+  }
+  if(livePath.length > 1){
+    overCtx.strokeStyle = '#fff';
+    overCtx.lineWidth = 2;
+    overCtx.beginPath();
+    livePath.forEach(p => overCtx.lineTo(p.x, p.y));
+    overCtx.stroke();
+  }
+  if(hover.inside && (P.tool === 'draw' || P.tool === 'erase')){
+    const G = P.grid, n = P.brushSize, off = Math.floor((n - 1) / 2);
+    const c = Math.floor(hover.x / G) - off, r = Math.floor(hover.y / G) - off;
+    overCtx.strokeStyle = P.tool === 'erase' ? '#ff3b3b' : '#fff';
+    overCtx.lineWidth = 1.5;
+    overCtx.strokeRect(c * G + 0.75, r * G + 0.75, n * G - 1.5, n * G - 1.5);
+  }
+}
+
+// ---------- drawing input ----------
+let stroke = null;       // {lastC, lastR, painted:Set, colorIndex}
+let livePath = [];
+let strokeCount = 0;
+let blockCount = 0;
+
+function paletteColors(){ return PALETTES[P.palette] || PALETTES.field; }
+
+function nextColor(){
+  const pal = paletteColors();
+  switch(P.colorMode){
+    case 'cycleBlock':  return pal[blockCount++ % pal.length];
+    case 'cycleStroke': return pal[stroke.colorIndex % pal.length];
+    case 'random':      return pal[Math.floor(Math.random() * pal.length)];
+    default:            return P.color;
+  }
+}
+
+function stampBrush(c, r){
+  const n = P.brushSize, off = Math.floor((n - 1) / 2);
+  for(let dy = 0; dy < n; dy++){
+    for(let dx = 0; dx < n; dx++){
+      const cc = c + dx - off, rr = r + dy - off;
+      const k = key(cc, rr);
+      if(stroke.painted.has(k)) continue;
+      stroke.painted.add(k);
+      if(P.tool === 'erase') blocks.delete(k);
+      else blocks.set(k, {c: cc, r: rr, color: nextColor(), order: orderSeed++});
+    }
+  }
+}
+
+function eventPoint(e){
+  const rect = overlay.getBoundingClientRect();
+  return {x: (e.clientX - rect.left) / rect.width * W, y: (e.clientY - rect.top) / rect.height * H};
+}
+
+overlay.addEventListener('pointerdown', e => {
+  overlay.setPointerCapture(e.pointerId);
+  const p = eventPoint(e);
+  if(picking){
+    const d = dispCtx.getImageData(clamp(Math.floor(p.x), 0, W - 1), clamp(Math.floor(p.y), 0, H - 1), 1, 1).data;
+    chooseColor(`#${[d[0], d[1], d[2]].map(x => x.toString(16).padStart(2, '0')).join('')}`);
+    setPicking(false);
+    return;
+  }
+  if(linkedColor) unlinkColor();
+  if(state === 'paused') setState('stopped');
+  guide.hide();
+  pushHistory();
+  if(P.tool === 'path'){
+    livePath = [p];
+    return;
+  }
+  const c = Math.floor(p.x / P.grid), r = Math.floor(p.y / P.grid);
+  stroke = {lastC: c, lastR: r, painted: new Set(), colorIndex: strokeCount++};
+  stampBrush(c, r);
+  markDirty();
+});
+
+overlay.addEventListener('pointermove', e => {
+  const p = eventPoint(e);
+  hover.inside = true; hover.x = p.x; hover.y = p.y;
+  if(P.tool === 'path' && livePath.length){
+    const last = livePath[livePath.length - 1];
+    if(Math.hypot(p.x - last.x, p.y - last.y) > 4) livePath.push(p);
+    return;
+  }
+  if(!stroke) return;
+  const c = Math.floor(p.x / P.grid), r = Math.floor(p.y / P.grid);
+  const steps = Math.max(Math.abs(c - stroke.lastC), Math.abs(r - stroke.lastR));
+  for(let i = 1; i <= steps; i++){
+    stampBrush(Math.round(lerp(stroke.lastC, c, i / steps)), Math.round(lerp(stroke.lastR, r, i / steps)));
+  }
+  stroke.lastC = c; stroke.lastR = r;
+  if(steps) markDirty();
+});
+
+function endStroke(){
+  if(livePath.length > 3){
+    customPath = chaikin(livePath, 3);
+    pathDirty = true;
+    setParam('pathShape', 'custom');
+    if(P.mode !== 'path') setParam('mode', 'path');
+  } else if(livePath.length){
+    history.pop();   // a click without a path changes nothing
+  }
+  livePath = [];
+  stroke = null;
+  updateGuide();
+}
+
+overlay.addEventListener('pointerup', endStroke);
+overlay.addEventListener('pointercancel', endStroke);
+overlay.addEventListener('pointerleave', () => { hover.inside = false; });
+
+function setTool(tool){
+  P.tool = tool;
+  overlay.dataset.tool = tool;
+  toolButtons.forEach(b => b.classList.toggle('is-active', b.dataset.tool === tool));
+}
+
+// rasterise text into blocks, one colour per letter in the cycling modes
+function placeText(text){
+  text = (text || '').trim();
+  if(!text) return;
+  pushHistory();
+  const cols = Math.floor(W / P.grid), rows = Math.floor(H / P.grid);
+  const off = document.createElement('canvas');
+  off.width = cols; off.height = rows;
+  const ctx = off.getContext('2d', {willReadFrequently: true});
+  const font = size => `900 ${size}px "Arial Black", "Helvetica Neue", Arial, sans-serif`;
+  ctx.font = font(100);
+  const w100 = ctx.measureText(text).width || 1;
+  const size = Math.max(4, Math.min(100 * cols * 0.8 / w100, rows * 0.6));
+  ctx.font = font(size);
+  ctx.textBaseline = 'middle';
+  const pal = paletteColors();
+  const letters = [...text];
+  const widths = letters.map(ch => ctx.measureText(ch).width);
+  let x = (cols - widths.reduce((a, b) => a + b, 0)) / 2;
+  const colorOf = i => {
+    if(P.colorMode === 'single') return P.color;
+    if(P.colorMode === 'cycleStroke') return pal[strokeCount % pal.length];
+    if(P.colorMode === 'random') return pal[Math.floor(Math.random() * pal.length)];
+    return pal[i % pal.length];
+  };
+  ctx.fillStyle = '#fff';
+  letters.forEach((ch, i) => {
+    // one pass per letter, so every letter keeps exactly one colour
+    const color = colorOf(i);
+    ctx.clearRect(0, 0, cols, rows);
+    ctx.fillText(ch, x, rows / 2);
+    x += widths[i];
+    const data = ctx.getImageData(0, 0, cols, rows).data;
+    for(let r = 0; r < rows; r++){
+      for(let c = 0; c < cols; c++){
+        if(data[(r * cols + c) * 4 + 3] >= 128) blocks.set(key(c, r), {c, r, color, order: orderSeed++});
+      }
+    }
+  });
+  strokeCount++;
+  markDirty();
+}
+
+function restoreSettings(settings){
+  Object.assign(P, settings);
+  listDirty = true;
+  pathDirty = true;
+  rebuildGridCache();
+  syncControls();
+  setTool(P.tool);
+}
+
+// back to a blank canvas with default settings; one Cmd+Z brings everything back
+function resetAll(){
+  if(recording) stopRecording();
+  setPicking(false);
+  if(linkedColor) unlinkColor();
+  pushHistory(true);
+  blocks = new Map();
+  customPath = null;
+  orderSeed = strokeCount = blockCount = 0;
+  restoreSettings({...DEFAULTS});
+  setState('stopped');
+  markDirty();
+  exportStatus().textContent = 'Reset. Press Cmd+Z to undo.';
+}
+
+const pick = list => list[Math.floor(Math.random() * list.length)];
+const rand = (a, b) => a + Math.random() * (b - a);
+
+// a few solid shapes so Randomize has something to move on an empty canvas
+function randomComposition(){
+  const cols = Math.floor(W / P.grid), rows = Math.floor(H / P.grid);
+  const pal = paletteColors();
+  const put = (c, r, color) => {
+    if(c >= 0 && r >= 0 && c < cols && r < rows) blocks.set(key(c, r), {c, r, color, order: orderSeed++});
+  };
+  const count = 3 + Math.floor(Math.random() * 4);
+  for(let i = 0; i < count; i++){
+    const color = pal[i % pal.length];
+    const cx = Math.round(rand(0.25, 0.75) * cols), cy = Math.round(rand(0.25, 0.75) * rows);
+    const size = Math.round(rand(0.06, 0.16) * Math.min(cols, rows) * 2);
+    switch(pick(['rect', 'disc', 'ring', 'bar'])){
+      case 'rect':
+        for(let r = 0; r < size * 0.7; r++) for(let c = 0; c < size; c++) put(cx - (size >> 1) + c, cy - (size >> 2) + r, color);
+        break;
+      case 'disc':
+      case 'ring': {
+        const ring = Math.random() < 0.5;
+        for(let r = -size; r <= size; r++) for(let c = -size; c <= size; c++){
+          const d = Math.hypot(c, r);
+          if(d <= size / 2 + 0.5 && (!ring || d >= size / 2 - 2)) put(cx + c, cy + r, color);
+        }
+        break;
+      }
+      default: {
+        const ang = rand(0, Math.PI), len = size * 2;
+        for(let t = -len / 2; t <= len / 2; t += 0.5){
+          const c = Math.round(cx + Math.cos(ang) * t), r = Math.round(cy + Math.sin(ang) * t);
+          put(c, r, color); put(c + 1, r, color); put(c, r + 1, color); put(c + 1, r + 1, color);
+        }
+      }
+    }
+  }
+}
+
+// new motion and look for the current drawing; colours, block size and background stay
+function randomizeMotion(){
+  if(recording) return;
+  setPicking(false);
+  if(linkedColor) unlinkColor();
+  pushHistory(true);
+  if(!blocks.size) randomComposition();
+  const builtinPaths = ['figure8', 'circle', 'flower', 'spiral', 'zigzag', 'wave'];
+  const trailRoll = Math.random();
+  Object.assign(P, {
+    mode: Math.random() < 0.35 ? 'path' : pick(Object.keys(MODES)),
+    pathShape: customPath && Math.random() < 0.4 ? 'custom' : pick(builtinPaths),
+    anchor: Math.random() < 0.7 ? 'center' : 'relative',
+    formation: Math.random() < 0.2 ? +rand(0, 0.3).toFixed(2) : +rand(0.6, 1.2).toFixed(2),
+    rotate: Math.random() < 0.3,
+    amount: +rand(0.3, 1).toFixed(2),
+    loop: +rand(2, 8).toFixed(1),
+    stagger: Math.random() < 0.15 ? 0 : +rand(0.1, 0.8).toFixed(2),
+    staggerBy: pick(['x', 'y', 'distance', 'order', 'color', 'random']),
+    easing: pick(['linear', 'smooth', 'smooth', 'elastic', 'bounce', 'steps']),
+    steps: Math.round(rand(3, 16)),
+    snap: Math.random() < 0.8,
+    echoes: Math.random() < 0.15 ? 0 : Math.round(rand(3, 30)),
+    echoGap: +rand(0.002, 0.03).toFixed(3),
+    echoFade: Math.random() < 0.3,
+    trail: trailRoll < 0.7 ? 0 : trailRoll < 0.9 ? +rand(0.6, 0.95).toFixed(3) : 1,
+    blockSize: Math.random() < 0.7 ? 1 : +rand(0.4, 1.4).toFixed(2),
+    blockStyle: Math.random() < 0.8 ? 'fill' : pick(['outline', 'both']),
+  });
+  pathDirty = true;
+  listDirty = true;
+  syncControls();
+  setState('stopped');
+  setState('playing');
+}
+
+function clearDrawing(){
+  pushHistory();
+  blocks = new Map();
+  setState('stopped');
+  markDirty();
+}
+
+function loadExample(){
+  clearDrawing();
+  Object.assign(P, {
+    colorMode: 'cycleBlock', palette: 'field', grid: 16, mode: 'path', pathShape: 'figure8', anchor: 'center',
+    formation: 1, rotate: false, stagger: 0.35, staggerBy: 'x', easing: 'smooth', snap: true, trail: 0,
+    echoes: 14, echoGap: 0.005, echoFade: false, loop: 5, speed: 1, blockSize: 1, blockStyle: 'fill',
+  });
+  placeText('CM2');
+  history.pop();           // example counts as one step together with the clear
+  pathDirty = true;
+  rebuildGridCache();
+  syncControls();
+  setState('playing');
+}
+
+// ---------- controls (generated) ----------
+const SCHEMA = [
+  {group: 'Draw', open: true, items: [
+    {type: 'picker'},
+    {k: 'colorMode', label: 'Colour', type: 'select', options: [['single', 'Selected colour'], ['cycleBlock', 'Cycle per block'], ['cycleStroke', 'Cycle per stroke'], ['random', 'Random from palette']]},
+    {k: 'brushSize', label: 'Brush', type: 'range', min: 1, max: 12, step: 1},
+    {k: 'grid', label: 'Block Size', type: 'range', min: 4, max: 64, step: 1},
+    {k: 'text', label: 'Text', type: 'text', button: 'Place'},
+    {type: 'buttons', buttons: [['undoBtn', 'Undo'], ['clearDrawingBtn', 'Clear Drawing']]},
+    {type: 'buttons', buttons: [['exampleBtn', 'Load Example'], ['clearTrailsBtn', 'Clear Trails']]},
+    {k: 'showGrid', label: 'Show grid', type: 'check'},
+  ]},
+  {group: 'Motion', open: true, items: [
+    {k: 'mode', label: 'Motion', type: 'select', options: Object.entries(MODES)},
+    {k: 'pathShape', label: 'Path', type: 'select', only: 'path', options: [['custom', 'Drawn path'], ['figure8', 'Figure 8'], ['circle', 'Circle'], ['flower', 'Flower'], ['spiral', 'Spiral'], ['zigzag', 'Zigzag'], ['wave', 'Wave']]},
+    {k: 'anchor', label: 'Anchor', type: 'select', only: 'path', options: [['center', 'On the path'], ['relative', 'From drawing']]},
+    {k: 'formation', label: 'Formation', type: 'range', min: 0, max: 1.5, step: 0.01, only: 'path'},
+    {k: 'rotate', label: 'Rotate along path', type: 'check', only: 'path'},
+    {k: 'pingpong', label: 'Ping-pong open paths', type: 'check', only: 'path'},
+    {k: 'amount', label: 'Amount', type: 'range', min: 0, max: 1, step: 0.01, except: 'path'},
+    {k: 'loop', label: 'Loop (s)', type: 'range', min: 0.5, max: 20, step: 0.1},
+    {k: 'speed', label: 'Speed', type: 'range', min: 0, max: 3, step: 0.01},
+    {k: 'stagger', label: 'Stagger', type: 'range', min: 0, max: 1, step: 0.01},
+    {k: 'staggerBy', label: 'Stagger by', type: 'select', options: [['x', 'Left to right'], ['y', 'Top to bottom'], ['distance', 'From centre'], ['order', 'Drawing order'], ['color', 'Colour'], ['random', 'Random'], ['none', 'None']]},
+    {k: 'easing', label: 'Easing', type: 'select', options: [['linear', 'Linear'], ['smooth', 'Smooth'], ['elastic', 'Elastic'], ['bounce', 'Bounce'], ['steps', 'Steps']]},
+    {k: 'steps', label: 'Steps', type: 'range', min: 2, max: 32, step: 1},
+    {k: 'snap', label: 'Snap to grid', type: 'check'},
+  ]},
+  {group: 'Look', open: true, items: [
+    {k: 'echoes', label: 'Echoes', type: 'range', min: 0, max: 60, step: 1},
+    {k: 'echoGap', label: 'Echo Gap', type: 'range', min: 0.002, max: 0.1, step: 0.001},
+    {k: 'echoFade', label: 'Fade echoes', type: 'check'},
+    {k: 'trail', label: 'Paint', type: 'range', min: 0, max: 1, step: 0.001},
+    {k: 'blockSize', label: 'Scale', type: 'range', min: 0.2, max: 2, step: 0.01},
+    {k: 'blockStyle', label: 'Style', type: 'select', options: [['fill', 'Solid'], ['outline', 'Outline'], ['both', 'Solid + outline']]},
+    {k: 'outlineColor', label: 'Outline Colour', type: 'color'},
+    {k: 'bg', label: 'Background', type: 'color'},
+    {k: 'showPath', label: 'Show path', type: 'check'},
+  ]},
+  {group: 'Export', items: [
+    {k: 'expPng', label: 'PNG with background', type: 'check', exportFlag: true},
+    {k: 'expPngT', label: 'PNG transparent', type: 'check', exportFlag: true},
+    {k: 'expVideo', label: 'Record video loop', type: 'check', exportFlag: true},
+    {k: 'videoLoops', label: 'Loops', type: 'range', min: 1, max: 8, step: 1},
+    {k: 'videoFps', label: 'Video FPS', type: 'select', options: [['24', '24'], ['30', '30'], ['60', '60']]},
+    {k: 'warmup', label: 'Pre-fill trails (seamless loop)', type: 'check'},
+    {type: 'meter', id: 'exportStatus', text: 'Tick what you want, then press Export.'},
+  ]},
+];
+
+const controlEls = {};  // k -> {set(value), row}
+
+function el(tag, attrs = {}, children = []){
+  const node = document.createElement(tag);
+  for(const [k, v] of Object.entries(attrs)){
+    if(k === 'text') node.textContent = v;
+    else if(k === 'class') node.className = v;
+    else node.setAttribute(k, v);
+  }
+  children.forEach(c => node.append(c));
+  return node;
+}
+
+function decimals(step){
+  const s = String(step);
+  return s.includes('.') ? s.split('.')[1].length : 0;
+}
+
+function buildControl(item){
+  const id = `p_${item.k}`;
+  let row;
+  switch(item.type){
+    case 'range': {
+      const range = el('input', {type: 'range', id, min: item.min, max: item.max, step: item.step});
+      const num = el('input', {type: 'number', class: 'motion-value-input', min: item.min, max: item.max, step: item.step, 'aria-label': `${item.label} value`});
+      const dp = decimals(item.step);
+      const set = v => { range.value = v; num.value = (+v).toFixed(dp); };
+      range.addEventListener('input', () => { num.value = (+range.value).toFixed(dp); setParam(item.k, +range.value); });
+      num.addEventListener('change', () => {
+        const v = clamp(parseFloat(num.value) || 0, item.min, item.max);
+        set(v); setParam(item.k, v);
+      });
+      row = el('div', {class: 'motion-control'}, [el('label', {for: id, text: item.label}), range, num]);
+      controlEls[item.k] = {set};
+      break;
+    }
+    case 'select': {
+      const sel = el('select', {id}, item.options.map(([v, label]) => el('option', {value: v, text: label})));
+      sel.addEventListener('change', () => setParam(item.k, sel.value));
+      row = el('div', {class: 'field field--inline'}, [el('label', {for: id, text: item.label}), sel]);
+      controlEls[item.k] = {set: v => { sel.value = v; }};
+      break;
+    }
+    case 'check': {
+      const box = el('input', {type: 'checkbox', id});
+      box.addEventListener('change', () => setParam(item.k, box.checked));
+      row = el('label', {class: 'check'}, [box, el('span', {text: item.label})]);
+      controlEls[item.k] = {set: v => { box.checked = !!v; }};
+      break;
+    }
+    case 'color': {
+      const input = el('input', {type: 'color', id});
+      input.addEventListener('input', () => setParam(item.k, input.value));
+      row = el('div', {class: 'field field--inline'}, [el('label', {for: id, text: item.label}), input]);
+      controlEls[item.k] = {set: v => { input.value = v; }};
+      break;
+    }
+    case 'text': {
+      const input = el('input', {type: 'text', id, autocomplete: 'off', spellcheck: 'false', maxlength: 24});
+      const btn = el('button', {type: 'button', text: item.button});
+      input.addEventListener('input', () => { P[item.k] = input.value; });
+      input.addEventListener('keydown', e => { if(e.key === 'Enter') placeText(input.value); });
+      btn.addEventListener('click', () => placeText(input.value));
+      row = el('div', {class: 'field'}, [el('label', {for: id, text: item.label}), el('div', {class: 'mb-text-row'}, [input, btn])]);
+      controlEls[item.k] = {set: v => { input.value = v; }};
+      break;
+    }
+    case 'picker':
+      return buildPicker();
+    case 'buttons':
+      return el('div', {class: 'button-row'}, item.buttons.map(([bid, text]) => el('button', {type: 'button', id: bid, text})));
+    case 'meter':
+      return el('p', {class: 'motion-meter', id: item.id, text: item.text});
+  }
+  if(item.only || item.except){
+    const rows = controlEls[item.k].rows || (controlEls[item.k].rows = []);
+    rows.push({row, only: item.only, except: item.except});
+  }
+  return row;
+}
+
+// ---------- colour picker ----------
+const hsv = {h: 0, s: 0, v: 1};
+const picker = {};             // DOM refs
+let linkedColor = null;        // a drawing colour being recoloured live
+let picking = false;           // next canvas click samples a colour
+const MY_COLOURS_KEY = 'motionblocks.myColours';
+let myColours = loadMyColours();
+
+function loadMyColours(){
+  try {
+    const list = JSON.parse(localStorage.getItem(MY_COLOURS_KEY) || '[]');
+    return Array.isArray(list) ? list.filter(c => normaliseHex(c)).slice(0, 24) : [];
+  } catch(err){
+    return [];
+  }
+}
+
+function saveMyColours(){
+  try { localStorage.setItem(MY_COLOURS_KEY, JSON.stringify(myColours)); } catch(err){ /* storage blocked */ }
+}
+
+function normaliseHex(str){
+  let s = String(str || '').trim().replace(/^#/, '').toLowerCase();
+  if(/^[0-9a-f]{3}$/.test(s)) s = s.split('').map(ch => ch + ch).join('');
+  return /^[0-9a-f]{6}$/.test(s) ? `#${s}` : null;
+}
+
+function hexToHsv(hex){
+  const n = parseInt(hex.slice(1), 16);
+  const r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+  let h = hsv.h;                       // keep the hue for greys
+  if(d){
+    if(max === r) h = 60 * (((g - b) / d) % 6);
+    else if(max === g) h = 60 * ((b - r) / d + 2);
+    else h = 60 * ((r - g) / d + 4);
+    if(h < 0) h += 360;
+  }
+  return {h, s: max ? d / max : 0, v: max};
+}
+
+function hsvToHex(h, s, v){
+  const f = n => {
+    const k = (n + h / 60) % 6;
+    return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1))));
+  };
+  return `#${[f(5), f(3), f(1)].map(x => x.toString(16).padStart(2, '0')).join('')}`;
+}
+
+// every colour choice goes through here, so a linked drawing colour follows along
+function chooseColor(hex){
+  hex = normaliseHex(hex);
+  if(!hex) return;
+  if(linkedColor && linkedColor !== hex){
+    recolorBlocks(linkedColor, hex);
+    linkedColor = hex;
+  }
+  setParam('color', hex);
+}
+
+function recolorBlocks(from, to){
+  for(const [k, b] of blocks) if(b.color === from) blocks.set(k, {...b, color: to});
+  markDirty();
+}
+
+function linkDrawingColor(color){
+  if(linkedColor === color){ unlinkColor(); return; }
+  pushHistory();
+  linkedColor = color;
+  setParam('color', color);
+  picker.linkText.textContent = 'Editing this colour in the drawing';
+  picker.linkSwatch.style.background = color;
+  picker.link.hidden = false;
+  renderColorRows();
+}
+
+function unlinkColor(){
+  linkedColor = null;
+  picker.link.hidden = true;
+  renderColorRows();
+}
+
+function drawSvCanvas(){
+  const c = picker.svCanvas, ctx = c.getContext('2d');
+  ctx.fillStyle = hsvToHex(hsv.h, 1, 1);
+  ctx.fillRect(0, 0, c.width, c.height);
+  const white = ctx.createLinearGradient(0, 0, c.width, 0);
+  white.addColorStop(0, '#fff');
+  white.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = white;
+  ctx.fillRect(0, 0, c.width, c.height);
+  const black = ctx.createLinearGradient(0, 0, 0, c.height);
+  black.addColorStop(0, 'rgba(0,0,0,0)');
+  black.addColorStop(1, '#000');
+  ctx.fillStyle = black;
+  ctx.fillRect(0, 0, c.width, c.height);
+}
+
+function drawHueCanvas(){
+  const c = picker.hueCanvas, ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, c.width, 0);
+  for(let i = 0; i <= 6; i++) g.addColorStop(i / 6, hsvToHex(i * 60, 1, 1));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, c.width, c.height);
+}
+
+let svHue = null;
+function syncPicker(hex){
+  if(hsvToHex(hsv.h, hsv.s, hsv.v) !== hex) Object.assign(hsv, hexToHsv(hex));
+  picker.preview.style.background = hex;
+  if(document.activeElement !== picker.hex) picker.hex.value = hex.toUpperCase();
+  if(svHue !== hsv.h){ svHue = hsv.h; drawSvCanvas(); }
+  picker.svKnob.style.left = `${hsv.s * 100}%`;
+  picker.svKnob.style.top = `${(1 - hsv.v) * 100}%`;
+  picker.svKnob.style.background = hex;
+  picker.hueKnob.style.left = `${hsv.h / 360 * 100}%`;
+  picker.hueKnob.style.background = hsvToHex(hsv.h, 1, 1);
+  picker.sv.setAttribute('aria-valuetext', `${hex}, saturation ${Math.round(hsv.s * 100)}%, brightness ${Math.round(hsv.v * 100)}%`);
+  picker.hue.setAttribute('aria-valuenow', Math.round(hsv.h));
+  if(linkedColor) picker.linkSwatch.style.background = linkedColor;
+  renderColorRows();
+}
+
+function setFromHsv(){
+  chooseColor(hsvToHex(hsv.h, hsv.s, hsv.v));
+}
+
+// drag inside an element, reporting 0..1 coordinates
+function dragArea(target, onMove){
+  const move = e => {
+    const r = target.getBoundingClientRect();
+    onMove(clamp((e.clientX - r.left) / r.width, 0, 1), clamp((e.clientY - r.top) / r.height, 0, 1));
+  };
+  target.addEventListener('pointerdown', e => {
+    target.setPointerCapture(e.pointerId);
+    target.focus();
+    move(e);
+    const up = () => {
+      target.removeEventListener('pointermove', move);
+      target.removeEventListener('pointerup', up);
+      target.removeEventListener('pointercancel', up);
+    };
+    target.addEventListener('pointermove', move);
+    target.addEventListener('pointerup', up);
+    target.addEventListener('pointercancel', up);
+  });
+}
+
+function chipButton(color, label){
+  const b = el('button', {type: 'button', class: 'chip', title: label, 'aria-label': label});
+  b.style.background = color;
+  b.classList.toggle('is-active', color === P.color);
+  return b;
+}
+
+function selectSwatch(color){
+  chooseColor(color);
+  if(P.colorMode !== 'single') setParam('colorMode', 'single');
+}
+
+function drawingColors(){
+  const seen = new Set();
+  for(const b of blocks.values()){
+    seen.add(b.color);
+    if(seen.size >= 24) break;
+  }
+  return [...seen];
+}
+
+let drawingColorsKey = '';
+function renderColorRows(){
+  if(!picker.swatches) return;
+  picker.swatches.replaceChildren(...paletteColors().map(color => {
+    const b = chipButton(color, `Palette colour ${color}`);
+    b.classList.add('swatch');
+    b.addEventListener('click', () => selectSwatch(color));
+    return b;
+  }));
+
+  const mine = myColours.map(color => {
+    const b = chipButton(color, `${color} (shift-click to remove)`);
+    b.addEventListener('click', e => {
+      if(e.shiftKey){
+        myColours = myColours.filter(c => c !== color);
+        saveMyColours();
+        renderColorRows();
+      } else {
+        selectSwatch(color);
+      }
+    });
+    return b;
+  });
+  const add = el('button', {type: 'button', class: 'chip-add', text: '+', title: 'Save current colour', 'aria-label': 'Save current colour'});
+  add.addEventListener('click', () => {
+    myColours = [P.color, ...myColours.filter(c => c !== P.color)].slice(0, 24);
+    saveMyColours();
+    renderColorRows();
+  });
+  picker.mine.replaceChildren(el('span', {class: 'chip-row__label', text: 'My colours'}), ...mine, add);
+
+  const used = drawingColors();
+  drawingColorsKey = used.join() + '|' + linkedColor + '|' + P.color;
+  const usedChips = used.map(color => {
+    const b = chipButton(color, `${color} in drawing: click to recolour`);
+    b.classList.toggle('is-linked', color === linkedColor);
+    b.addEventListener('click', () => linkDrawingColor(color));
+    return b;
+  });
+  picker.used.replaceChildren(
+    el('span', {class: 'chip-row__label', text: 'In drawing'}),
+    ...(usedChips.length ? usedChips : [el('span', {class: 'chip-row__empty', text: 'Nothing drawn yet'})]),
+  );
+}
+
+// cheap check used while drawing: only rebuild the chips when the set of colours changes
+function refreshDrawingColors(){
+  if(!picker.used) return;
+  const key = drawingColors().join() + '|' + linkedColor + '|' + P.color;
+  if(key !== drawingColorsKey) renderColorRows();
+}
+
+function setPicking(on){
+  picking = on;
+  if(on) overlay.dataset.picking = '';
+  else delete overlay.dataset.picking;
+  picker.pickBtn.classList.toggle('is-active', on);
+}
+
+function buildPicker(){
+  picker.preview = el('div', {class: 'picker-preview', 'aria-hidden': 'true'});
+  picker.hex = el('input', {type: 'text', maxlength: 7, spellcheck: 'false', autocomplete: 'off', 'aria-label': 'Hex colour'});
+  picker.pickBtn = el('button', {type: 'button', text: 'Pick', title: 'Pick a colour from the canvas'});
+  const screenBtn = el('button', {type: 'button', text: 'Screen', title: 'Pick a colour from anywhere on screen'});
+  if(!window.EyeDropper) screenBtn.hidden = true;
+
+  picker.svCanvas = el('canvas', {width: 256, height: 150});
+  picker.svKnob = el('div', {class: 'picker-knob'});
+  picker.sv = el('div', {class: 'picker-sv', tabindex: 0, role: 'slider', 'aria-label': 'Saturation and brightness'}, [picker.svCanvas, picker.svKnob]);
+  picker.hueCanvas = el('canvas', {width: 256, height: 1});
+  picker.hueKnob = el('div', {class: 'picker-knob'});
+  picker.hue = el('div', {class: 'picker-hue', tabindex: 0, role: 'slider', 'aria-label': 'Hue', 'aria-valuemin': 0, 'aria-valuemax': 360}, [picker.hueCanvas, picker.hueKnob]);
+
+  const paletteSel = el('select', {id: 'p_palette'}, Object.keys(PALETTES).map(n => el('option', {value: n, text: cap(n)})));
+  paletteSel.addEventListener('change', () => setParam('palette', paletteSel.value));
+  controlEls.palette = {set: v => { paletteSel.value = v; }};
+
+  picker.swatches = el('div', {class: 'swatches', role: 'group', 'aria-label': 'Palette colours'});
+  picker.mine = el('div', {class: 'chip-row'});
+  picker.used = el('div', {class: 'chip-row'});
+  picker.linkSwatch = el('span', {class: 'chip', style: 'display:inline-block;flex:0 0 26px'});
+  picker.linkText = el('span');
+  const doneBtn = el('button', {type: 'button', text: 'Done'});
+  picker.link = el('div', {class: 'picker-link', hidden: ''}, [picker.linkSwatch, picker.linkText, doneBtn]);
+
+  dragArea(picker.sv, (x, y) => { hsv.s = x; hsv.v = 1 - y; setFromHsv(); });
+  dragArea(picker.hue, x => { hsv.h = x * 359.9; setFromHsv(); });
+  picker.sv.addEventListener('keydown', e => {
+    const d = e.shiftKey ? 0.1 : 0.02;
+    const moves = {ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, d], ArrowDown: [0, -d]};
+    if(!moves[e.key]) return;
+    e.preventDefault();
+    hsv.s = clamp(hsv.s + moves[e.key][0], 0, 1);
+    hsv.v = clamp(hsv.v + moves[e.key][1], 0, 1);
+    setFromHsv();
+  });
+  picker.hue.addEventListener('keydown', e => {
+    const d = (e.shiftKey ? 15 : 2) * (e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 1);
+    if(!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    e.preventDefault();
+    hsv.h = (hsv.h + d + 360) % 360;
+    setFromHsv();
+  });
+  picker.hex.addEventListener('input', () => { if(normaliseHex(picker.hex.value) && picker.hex.value.replace('#', '').length === 6) chooseColor(picker.hex.value); });
+  picker.hex.addEventListener('change', () => {
+    if(normaliseHex(picker.hex.value)) chooseColor(picker.hex.value);
+    picker.hex.value = P.color.toUpperCase();
+  });
+  picker.pickBtn.addEventListener('click', () => setPicking(!picking));
+  screenBtn.addEventListener('click', async () => {
+    try {
+      const result = await new window.EyeDropper().open();
+      chooseColor(result.sRGBHex);
+    } catch(err){ /* cancelled */ }
+  });
+  doneBtn.addEventListener('click', unlinkColor);
+
+  controlEls.color = {set: syncPicker};
+  drawHueCanvas();
+
+  return el('div', {class: 'picker'}, [
+    el('div', {class: 'picker-top'}, [picker.preview, picker.hex, picker.pickBtn, screenBtn]),
+    picker.sv,
+    picker.hue,
+    el('div', {class: 'field field--inline'}, [el('label', {for: 'p_palette', text: 'Palette'}), paletteSel]),
+    picker.swatches,
+    picker.mine,
+    picker.used,
+    picker.link,
+  ]);
+}
+
+function buildControls(){
+  for(const g of SCHEMA){
+    const details = el('details', {class: 'motion-group'}, [
+      el('summary', {text: g.group}),
+      el('div', {class: 'motion-group-body'}, g.items.map(buildControl)),
+    ]);
+    if(g.open) details.open = true;
+    paramGroups.append(details);
+  }
+}
+
+// rows that only apply to the path motion (or to everything except it)
+function syncVisibility(){
+  for(const c of Object.values(controlEls)){
+    (c.rows || []).forEach(({row, only, except}) => {
+      row.hidden = (only && P.mode !== only) || (except && P.mode === except);
+    });
+  }
+}
+
+function syncControls(){
+  for(const [k, c] of Object.entries(controlEls)) c.set(P[k]);
+  syncVisibility();
+}
+
+function setParam(k, v){
+  P[k] = v;
+  controlEls[k]?.set(v);
+  switch(k){
+    case 'grid':
+      listDirty = true;
+      rebuildGridCache();
+      break;
+    case 'palette':
+    case 'color':
+      renderColorRows();
+      break;
+    case 'mode':
+      syncVisibility();
+      break;
+    case 'pathShape':
+      pathDirty = true;
+      break;
+  }
+  if(state !== 'playing') renderStill();
+}
+
+// ---------- canvas sizing ----------
+// the stage's content box: its padding is the room for the lab data around the canvas
+function getStageSize(){
+  const cs = getComputedStyle(stage);
+  const w = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const h = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  return {w: Math.max(160, w), h: Math.max(120, h)};
+}
+
+function fitCanvasToStage(){
+  const {w, h} = getStageSize();
+  const s = Math.min(w / W, h / H);
+  canvasWrap.style.width = `${Math.floor(W * s)}px`;
+  canvasWrap.style.height = `${Math.floor(H * s)}px`;
+}
+
+function setCanvasSize(nw, nh){
+  W = clamp(Math.round(nw) || 1280, 320, 4096);
+  H = clamp(Math.round(nh) || 720, 240, 4096);
+  for(const c of [canvas, overlay, trailCanvas]){ c.width = W; c.height = H; }
+  canvasWidthInput.value = W;
+  canvasHeightInput.value = H;
+  pathDirty = true;
+  if(P.pathShape === 'custom'){
+    // a drawn path belongs to the old frame
+    customPath = null;
+    P.pathShape = 'figure8';
+    controlEls.pathShape?.set('figure8');
+  }
+  rebuildGridCache();
+  fitCanvasToStage();
+  if(state === 'playing') trailCtx.clearRect(0, 0, W, H);
+  else renderStill();
+}
+
+function applyCanvasPreset(){
+  const v = canvasSizePresetEl.value;
+  if(v === 'screen'){
+    const {w, h} = getStageSize();
+    const k = Math.min(1, 1920 / Math.max(w, h));
+    setCanvasSize(w * k, h * k);
+  } else if(v === 'custom'){
+    setCanvasSize(parseInt(canvasWidthInput.value, 10), parseInt(canvasHeightInput.value, 10));
+  } else {
+    const [w, h] = v.split('x').map(Number);
+    setCanvasSize(w, h);
+  }
+}
+
+// ---------- export ----------
+let recording = null;
+const exportStatus = () => document.getElementById('exportStatus');
+
+function getProjectSlug(){
+  return (projectNameInput.value || 'MotionBlocks').trim().replace(/[^a-z0-9-_]+/gi, '_') || 'MotionBlocks';
+}
+
+function timestamp(){
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`;
+}
+
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = el('a', {href: url, download: filename});
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+const canvasToBlob = c => new Promise(resolve => c.toBlob(resolve, 'image/png'));
+
+async function exportPng(transparent){
+  let src = canvas;
+  if(transparent){
+    if(state === 'stopped'){
+      src = document.createElement('canvas');
+      src.width = W; src.height = H;
+      drawBlocks(src.getContext('2d'), null, 1);
+    } else {
+      src = trailCanvas;
+    }
+  }
+  const blob = await canvasToBlob(src);
+  downloadBlob(blob, `${getProjectSlug()}_${transparent ? 'transparent_' : ''}${timestamp()}.png`);
+}
+
+function pickVideoType(){
+  if(!window.MediaRecorder) return null;
+  const types = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+  return types.find(t => MediaRecorder.isTypeSupported(t)) || '';
+}
+
+// run one loop off-screen so the trails at the end of the recording match its start
+function prefillTrails(){
+  phase = 0;
+  trailCtx.clearRect(0, 0, W, H);
+  const frames = Math.round(60 * P.loop / Math.max(0.01, P.speed));
+  for(let i = 0; i < frames; i++) advance(1 / 60);
+  phase = 0;
+}
+
+function startRecording(){
+  const type = pickVideoType();
+  if(type === null || !canvas.captureStream){
+    exportStatus().textContent = 'Video recording is not supported in this browser.';
+    return;
+  }
+  if(!list.length && !blocks.size){
+    exportStatus().textContent = 'Draw something first.';
+    return;
+  }
+  if(P.speed <= 0){
+    exportStatus().textContent = 'Speed is 0, nothing would move.';
+    return;
+  }
+  setState('playing');
+  if(P.warmup && P.trail > 0) prefillTrails();   // echoes alone are already seamless
+  else { phase = 0; trailCtx.clearRect(0, 0, W, H); }
+  const fps = parseInt(P.videoFps, 10) || 30;
+  const secs = P.videoLoops * P.loop / P.speed;
+  const stream = canvas.captureStream(fps);
+  const rec = new MediaRecorder(stream, {mimeType: type || undefined, videoBitsPerSecond: 16_000_000});
+  const chunks = [];
+  rec.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
+  rec.onstop = () => {
+    stream.getTracks().forEach(t => t.stop());
+    const mime = rec.mimeType || type || 'video/webm';
+    const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+    downloadBlob(new Blob(chunks, {type: mime}), `${getProjectSlug()}_${timestamp()}.${ext}`);
+    exportStatus().textContent = `Saved ${ext.toUpperCase()} (${secs.toFixed(1)}s @ ${fps}fps).`;
+    recording = null;
+    hud.set('Rec', null);
+    exportBtn.textContent = 'Export';
+  };
+  recording = {rec, start: performance.now(), secs};
+  rec.start(250);
+  exportBtn.textContent = 'Stop recording';
+  updateRecordingStatus();
+}
+
+function stopRecording(){
+  if(recording && recording.rec.state !== 'inactive') recording.rec.stop();
+}
+
+function updateRecordingStatus(){
+  const t = (performance.now() - recording.start) / 1000;
+  hud.set('Rec', `${AGData.fmt(t, 1, 2)} / ${AGData.fmt(recording.secs, 1, 2)}`, 's');
+  exportStatus().textContent = `Recording… ${t.toFixed(1)}s of ${recording.secs.toFixed(1)}s`;
+  if(t >= recording.secs) stopRecording();
+}
+
+async function exportSelected(){
+  if(recording){ stopRecording(); return; }
+  const jobs = [];
+  if(P.expPng) jobs.push(exportPng(false));
+  if(P.expPngT) jobs.push(exportPng(true));
+  await Promise.all(jobs);
+  if(P.expVideo) startRecording();
+  else if(jobs.length) exportStatus().textContent = `Saved ${jobs.length} PNG${jobs.length > 1 ? 's' : ''}.`;
+  else exportStatus().textContent = 'Nothing selected. Tick an export option first.';
+}
+
+// ---------- main loop ----------
+let lastNow = performance.now();
+
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - lastNow) / 1000);
+  lastNow = now;
+  if(state === 'playing'){
+    advance(dt);
+    hud.frame(now);
+  }
+  drawOverlay();
+  if(recording) updateRecordingStatus();
+  if(now - hudAt > 120){ hudAt = now; updateHud(); }
+}
+
+// ---------- lab data (scripts/dataLayer.js): one list in the corner, never in the canvas ----------
+const hud = AGData.hud(overlay, {canvas: overlay, code: 'MBL'});
+let hudAt = 0;
+function updateHud(){
+  hud.set('Blocks', AGData.fmt(blocks.size, 0, 4), '');
+  hud.set('Colours', AGData.fmt(drawingColors().length, 0, 2), '');
+  hud.set('Grid', AGData.fmt(P.grid, 0, 2), 'px');
+  hud.set('Motion', MODES[P.mode], '');
+  hud.set('Phase', state === 'stopped' ? null : AGData.fmt(phase, 3), 'φ');
+}
+
+// ---------- first-run guide (scripts/guide.js) ----------
+// Empty canvas: "draw some blocks", Draw pulses. With a drawing: "press Play", Play pulses.
+// Once something has played the guidance is done.
+let hasPlayed = false;
+const guide = AGGuide.create({id: 'motionblocks', stage});
+const drawToolBtn = toolButtons.find(b => b.dataset.tool === 'draw');
+function updateGuide(){
+  if(stroke || livePath.length) return;
+  if(!blocks.size){
+    guide.show({
+      title: 'Draw some blocks to start',
+      text: 'drag over the canvas, or let it surprise you',
+      actions: [
+        {label: 'Load example', primary: true, onClick: loadExample},
+        {label: 'Randomize', onClick: randomizeMotion},
+      ],
+      pulse: drawToolBtn,
+    });
+  } else if(!hasPlayed && state !== 'playing' && !guide.done){
+    guide.show({
+      title: 'Press Play',
+      text: 'and watch the drawing move',
+      actions: [{label: 'Play', primary: true, onClick: () => setState('playing')}],
+      pulse: playBtn,
+    });
+  } else {
+    guide.hide();
+    if(hasPlayed && !guide.done) guide.finish();
+  }
+}
+
+// ---------- wiring ----------
+buildControls();
+syncControls();
+
+toolButtons.forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+playBtn.addEventListener('click', () => setState(state === 'playing' ? 'paused' : 'playing'));
+stopBtn.addEventListener('click', () => setState('stopped'));
+resetBtn.addEventListener('click', resetAll);
+randomBtn.addEventListener('click', randomizeMotion);
+exportBtn.addEventListener('click', exportSelected);
+document.getElementById('undoBtn').addEventListener('click', undo);
+document.getElementById('clearDrawingBtn').addEventListener('click', clearDrawing);
+document.getElementById('exampleBtn').addEventListener('click', loadExample);
+document.getElementById('clearTrailsBtn').addEventListener('click', () => { trailCtx.clearRect(0, 0, W, H); renderStill(); });
+
+canvasSizePresetEl.addEventListener('change', applyCanvasPreset);
+[canvasWidthInput, canvasHeightInput].forEach(input => input.addEventListener('change', () => {
+  canvasSizePresetEl.value = 'custom';
+  applyCanvasPreset();
+}));
+
+window.addEventListener('keydown', e => {
+  if(e.target.closest?.('input, select, textarea')) return;
+  const k = e.key.toLowerCase();
+  if((e.metaKey || e.ctrlKey) && k === 'z'){ e.preventDefault(); undo(); return; }
+  if(e.metaKey || e.ctrlKey || e.altKey) return;
+  if(k === ' '){ e.preventDefault(); setState(state === 'playing' ? 'paused' : 'playing'); }
+  else if(k === 'b') setTool('draw');
+  else if(k === 'p') setTool('path');
+  else if(k === 'e') setTool('erase');
+  else if(k === 'r') randomizeMotion();
+  else if(k === 'escape'){ if(picking) setPicking(false); else setState('stopped'); }
+  else if(k === 's') exportPng(false);
+});
+
+// the stage changes size with the window, the hidden panel and the mobile sheet
+new ResizeObserver(() => {
+  if(canvasSizePresetEl.value === 'screen') applyCanvasPreset();
+  else fitCanvasToStage();
+}).observe(stage);
+
+AGData.readouts(document.getElementById('controls'));
+
+setTool('draw');
+setCanvasSize(1280, 720);
+
+// Remember the settings between visits (scripts/savedSettings.js); the drawing itself is not stored.
+const SAVED_KEYS = Object.keys(DEFAULTS).filter(k => k !== 'tool');
+AGSettings.persist('motionblocks', {
+  controls: ['projectName', 'canvasSizePreset', 'canvasWidthInput', 'canvasHeightInput'],
+  get: () => Object.fromEntries(SAVED_KEYS.map(k => [k, P[k]])),
+  set: saved => {
+    const next = {...P};
+    for(const k of SAVED_KEYS){
+      if(typeof saved[k] === typeof DEFAULTS[k]) next[k] = saved[k];
+    }
+    restoreSettings(next);
+  },
+});
+
+setState('stopped');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

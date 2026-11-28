@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sideslide · Accidental Graphics</title>
+  <meta name="description" content="Pick a thin strip of an image, cut it into slices and let every slice swing sideways, painting as it goes.">
+  <link rel="stylesheet" href="../../css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Doto:wght,ROND@100..900,0..100&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" sizes="16x16" href="../../images/face cursor.png">
+  <link rel="stylesheet" href="../../css/nav.css">
+  <link rel="stylesheet" href="../../css/data.css">
+  <link rel="stylesheet" href="../../css/tool.css">
+  <link rel="stylesheet" href="../../css/guide.css">
+  <script defer src="../../scripts/navConfig.js"></script>
+  <script defer src="../../scripts/navMenu.js"></script>
+  <script defer src="../../scripts/cursor.js"></script>
+  <script src="../../scripts/dataLayer.js"></script>
+  <script defer src="../../scripts/settingsToggle.js" data-panel="#controls"></script>
+  <script src="../../scripts/savedSettings.js"></script>
+  <script src="../../scripts/guide.js"></script>
+  <style>
+    /* ---------- Layout (same as Color Range) ---------- */
+    @media (min-width: 901px) {
+      body.panel-ui-page:not(.ag-sheet) .canvas-stage { align-self: flex-start; height: calc(100dvh - 72px - 34px); flex: 1 1 0; }
+    }
+    body.ag-sheet.panel-ui-page { height: 100dvh; overflow: hidden; --ag-nav-h: 72px; }
+    @media (max-width: 480px) { body.ag-sheet.panel-ui-page { --ag-nav-h: 60px; } }
+    body.ag-sheet.panel-ui-page #main {
+      height: calc(100dvh - var(--ag-nav-h) - var(--ag-sheet-h, 0px));
+      min-height: 0; padding: 0; overflow: hidden; border-top: 0;
+      flex: none;
+    }
+    body.ag-sheet.panel-ui-page .canvas-stage { flex: 1 1 auto; min-height: 0; }
+    body.ag-sheet .app-year { display: none; }
+
+    /* ---------- Stage: view switch, the canvas, the timeline ---------- */
+    body.panel-ui-page .canvas-stage.ss-stage {
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      padding: 0;
+      font-family: var(--ui-text);
+      font-size: 11px;
+      font-weight: 400;
+      font-variation-settings: normal;
+      letter-spacing: 0;
+      color: var(--ui-fg);
+    }
+    .ss-stage :is(label, p, span, input, select) { font-family: var(--ui-text); font-weight: 400; letter-spacing: 0; text-transform: none; }
+    .ss-views {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px max(10px, var(--ag-hud-side, 16px)) 0;
+    }
+    body.panel-ui-page .ss-stage :is(.ss-views button, .tl-btn) {
+      min-height: 26px;
+      width: auto;
+      box-shadow: none;
+      transform: none;
+      padding: 0 10px;
+      border: 1px solid var(--ui-line);
+      border-radius: 0;
+      background: var(--ui-bg);
+      color: var(--ui-muted);
+      font-family: var(--ui-display);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background var(--ag-dur-1, 120ms) var(--ag-ease-out, ease-out), color var(--ag-dur-1, 120ms) var(--ag-ease-out, ease-out);
+    }
+    body.panel-ui-page .ss-stage :is(.ss-views button, .tl-btn):is(:hover, :focus-visible):not(:disabled) { border-color: var(--ui-line-strong); background: var(--ui-hover); color: var(--ui-fg); }
+    body.panel-ui-page .ss-stage :is(.ss-views button, .tl-btn).on { border-color: var(--ui-fg); background: var(--ui-fg); color: var(--ui-bg); }
+    body.panel-ui-page .ss-stage .tl-btn:disabled { opacity: 0.35; cursor: default; }
+    body.panel-ui-page .ss-stage :is(.ss-views button, .tl-btn):focus-visible { outline: 1px solid var(--ui-fg); outline-offset: 2px; }
+
+    .wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+    }
+    .wrap canvas { position: absolute; }
+    #out { touch-action: none; }
+    #srcView { inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; display: none; }
+    .wrap.src #srcView { display: block; }
+    .wrap.src #out { visibility: hidden; }
+    .drop {
+      position: absolute;
+      inset: 10px;
+      z-index: 5;
+      display: none;
+      place-content: center;
+      border: 1px dashed var(--ui-fg);
+      background: rgba(0, 0, 0, 0.75);
+      color: var(--ui-fg);
+      font-family: var(--ui-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    body.dragging .drop { display: grid; }
+
+    /* Timeline: keyframes per slider, under the canvas. */
+    .tl { --lab: 140px; border-top: 1px solid var(--ui-line); }
+    .tl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px max(10px, var(--ag-hud-side, 16px)); }
+    /* Folded: only the toggle, back-to-start and the time stay. */
+    .tl.collapsed .tl-bar > :not(#tlToggle, #tlStart, .tl-time) { display: none; }
+    .tl-bar .sp { flex: 1; }
+    .tl-time { min-width: 104px; color: var(--ui-fg); font-variant-numeric: tabular-nums; }
+    .tl-f { display: flex; align-items: center; gap: 6px; color: var(--ui-muted); }
+    .tl-f input,
+    .tl-f select {
+      height: 26px;
+      padding: 0 6px;
+      border: 1px solid var(--ui-line);
+      border-radius: 0;
+      background: var(--ui-bg);
+      color: var(--ui-fg);
+      font: inherit;
+    }
+    .tl-f input { width: 56px; }
+    .tl-body { position: relative; max-height: 150px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--ui-line-strong) transparent; }
+    .tl.collapsed .tl-body { display: none; }
+    .tl-ruler,
+    .tl-row { display: grid; grid-template-columns: var(--lab) 1fr; padding-right: 14px; }
+    .tl-ruler { position: sticky; top: 0; z-index: 2; height: 22px; border-bottom: 1px solid var(--ui-line); background: var(--ui-bg); }
+    .tl-row { height: 26px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+    .tl-lab {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 0 6px 0 var(--ag-hud-side, 16px);
+      overflow: hidden;
+      border-right: 1px solid var(--ui-line);
+      color: var(--ui-muted);
+      white-space: nowrap;
+    }
+    .tl-row .tl-lab span { overflow: hidden; text-overflow: ellipsis; }
+    body.panel-ui-page .ss-stage .tl-x { width: auto; min-width: 0; min-height: 0; padding: 0 2px; border: 0; background: none; color: var(--ui-faint); font: inherit; font-size: 13px; line-height: 1; cursor: pointer; }
+    body.panel-ui-page .ss-stage .tl-x:hover { background: none; color: var(--ui-fg); }
+    .tl-track { position: relative; cursor: ew-resize; touch-action: none; }
+    .tl-row .tl-track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed rgba(255, 255, 255, 0.12); }
+    .tl-span { position: absolute; top: 50%; height: 1px; background: var(--ui-faint); }
+    .tl-tick { position: absolute; top: 0; bottom: 0; padding-left: 4px; border-left: 1px solid var(--ui-line); color: var(--ui-faint); font-size: 10px; line-height: 22px; pointer-events: none; }
+    body.panel-ui-page .ss-stage .key {
+      position: absolute;
+      box-sizing: border-box;
+      min-width: 0;
+      min-height: 0;
+      box-shadow: none;
+      top: 50%;
+      z-index: 1;
+      width: 11px;
+      height: 11px;
+      margin: -5.5px 0 0 -5.5px;
+      padding: 0;
+      border: 1px solid var(--ui-fg);
+      background: var(--ui-bg);
+      transform: rotate(45deg);
+      cursor: grab;
+    }
+    body.panel-ui-page .ss-stage .key:hover { background: var(--ui-faint); }
+    body.panel-ui-page .ss-stage .key.sel { background: var(--ui-fg); box-shadow: 0 0 0 2px var(--ui-bg), 0 0 0 3px var(--ui-fg); }
+    body.panel-ui-page .ss-stage .key.hold { transform: none; }
+    .tl-head { position: absolute; top: 0; z-index: 3; width: 1px; background: #ff2a2a; pointer-events: none; }
+    .tl-head::before { content: ""; position: absolute; top: 0; left: -5px; border: 5px solid transparent; border-top: 7px solid #ff2a2a; }
+    .tl-empty { margin: 0; padding: 10px var(--ag-hud-side, 16px) 12px; color: var(--ui-faint); line-height: 1.5; }
+    .tl.has .tl-empty { display: none; }
+
+    /* ---------- Panel bits only this tool has ---------- */
+    html body.tool-ui:not(#_) #controls .tool-presets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    html body.tool-ui:not(#_) #controls .thumbwrap { position: relative; border: 1px solid var(--ui-line); }
+    html body.tool-ui:not(#_) #controls #thumb { display: block; width: 100%; cursor: crosshair; touch-action: none; }
+    /* Slider row: keyframe diamond + name on the left, value on the right, slider below. */
+    html body.tool-ui:not(#_) #controls .ss-lab {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    html body.tool-ui:not(#_) #controls .ss-lab .nm { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    html body.tool-ui:not(#_) #controls .field.anim .ss-lab label { color: var(--ui-fg); }
+    html body.tool-ui:not(#_) #controls button.kf {
+      flex: none;
+      width: 9px;
+      min-width: 0;
+      height: 9px;
+      min-height: 0;
+      padding: 0;
+      border: 1px solid var(--ui-faint);
+      background: none;
+      transform: rotate(45deg);
+      cursor: pointer;
+    }
+    html body.tool-ui:not(#_) #controls button.kf:hover,
+    html body.tool-ui:not(#_) #controls button.kf.has { border-color: var(--ui-fg); background: none; }
+    html body.tool-ui:not(#_) #controls button.kf.on { border-color: var(--ui-fg); background: var(--ui-fg); }
+    html body.tool-ui:not(#_) #controls .ss-fields { display: grid; gap: 14px; }
+    html body.tool-ui:not(#_) #controls .button-row--stack { grid-template-columns: 1fr; }
+    body.ag-sheet #controls button.kf { width: 14px; height: 14px; }
+  </style>
+</head>
+
+<body class="app-page panel-ui-page tool-ui">
+  <div id="main">
+    <div id="controls">
+      <header class="tool-head">
+        <div class="tool-head__row">
+          <h1 class="tool-title">Sideslide</h1>
+          <span data-settings-toggle-slot></span>
+        </div>
+        <p class="tool-lede">Pick a thin strip of an image. Sideslide cuts it into slices and lets every slice swing sideways, painting as it goes. Try a preset, then make it your own.</p>
+        <div class="tool-actions">
+          <button type="button" id="bImport">Import image</button>
+          <button type="button" id="bSample">Sample image</button>
+          <button type="button" id="bPlay" title="Play / pause (Space)">Pause</button>
+          <button type="button" id="bClear" title="Clear canvas (C)">Clear</button>
+          <button type="button" id="bRandom" title="Randomize (R)">Randomize</button>
+          <button type="button" id="bRec">Record</button>
+          <button type="button" id="bPng" class="is-primary is-wide" title="Export PNG (S)">Export PNG</button>
+        </div>
+        <input type="file" id="file" accept="image/*" hidden>
+      </header>
+
+      <details class="motion-group" open>
+        <summary>Presets</summary>
+        <div class="motion-group-body">
+          <div class="mode-buttons tool-presets" id="presetNav" role="group" aria-label="Presets"></div>
+        </div>
+      </details>
+
+      <details class="motion-group" open>
+        <summary>Strip</summary>
+        <div class="motion-group-body">
+          <div class="thumbwrap"><canvas id="thumb" width="296" height="200"></canvas></div>
+          <p class="tool-hint">Drag over the image to pick a strip. Drag inside the strip to move it. Drag vertically as well for a shorter strip.</p>
+          <div class="ss-fields" id="cStrip"></div>
+        </div>
+      </details>
+
+      <details class="motion-group" open>
+        <summary>Slices</summary>
+        <div class="motion-group-body">
+          <div class="ss-fields" id="cSlices"></div>
+          <button type="button" id="bSeed">Reshuffle slices</button>
+        </div>
+      </details>
+
+      <details class="motion-group" open>
+        <summary>Motion</summary>
+        <div class="motion-group-body ss-fields" id="cMotion"></div>
+      </details>
+
+      <details class="motion-group">
+        <summary>Paint</summary>
+        <div class="motion-group-body ss-fields" id="cPaint"></div>
+      </details>
+
+      <details class="motion-group">
+        <summary>Canvas</summary>
+        <div class="motion-group-body ss-fields" id="cCanvas"></div>
+      </details>
+
+      <details class="motion-group">
+        <summary>Export</summary>
+        <div class="motion-group-body" id="cExport">
+          <p class="tool-hint">Export PNG saves the current picture. Record films the canvas (press it again to stop). Record timeline pass clears the canvas, plays the timeline once from 0 and stops by itself. A project file keeps every setting and keyframe, not the image.</p>
+          <p class="tool-hint">Keys: Space play / pause · C clear · R randomize · S save PNG · V output / source · 1–6 presets · Home timeline to start · Delete removes the selected keyframe. Drop or paste (Cmd+V) an image anywhere.</p>
+        </div>
+      </details>
+    </div>
+
+    <section class="canvas-stage ss-stage" id="stage">
+      <div class="ss-views" role="group" aria-label="View">
+        <button type="button" class="on" id="tOut">Output</button>
+        <button type="button" id="tSrc">Source</button>
+      </div>
+      <div class="wrap" id="wrap">
+        <canvas id="out" width="800" height="600"></canvas>
+        <canvas id="srcView"></canvas>
+        <div class="drop">Drop image</div>
+      </div>
+      <div class="tl" id="tl">
+        <div class="tl-bar">
+          <button type="button" class="tl-btn on" id="tlToggle" title="Show / hide the timeline">Timeline</button>
+          <button type="button" class="tl-btn" id="tlStart" title="Back to the start (Home)">⏮</button>
+          <span class="tl-time" id="tlTime">0.00 / 10.0 s</span>
+          <label class="tl-f">Length <input type="number" id="tlLen" min="1" max="600" step="0.5" value="10"> s</label>
+          <label class="tl-f">Mode
+            <select id="tlMode"><option value="loop">Loop</option><option value="pingpong">Ping-pong</option><option value="once">Once</option></select>
+          </label>
+          <label class="tl-f">Ease
+            <select id="tlEase" disabled><option value="smooth">Smooth</option><option value="linear">Linear</option><option value="in">Ease in</option><option value="out">Ease out</option><option value="hold">Hold</option></select>
+          </label>
+          <span class="sp"></span>
+          <button type="button" class="tl-btn" id="tlDel" disabled>Delete key</button>
+          <button type="button" class="tl-btn" id="tlClear">Clear all</button>
+        </div>
+        <div class="tl-body" id="tlBody">
+          <div class="tl-ruler"><div class="tl-lab">Time</div><div class="tl-track" id="tlRuler"></div></div>
+          <div id="tlRows"></div>
+          <p class="tl-empty">Click ◆ next to a slider to set a keyframe at the red playhead. Move the playhead, change the slider and a new keyframe is added by itself. Drag keyframes to move them, double-click to delete one.</p>
+          <div class="tl-head" id="tlHead"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="app-year">2026 Accidental Graphics</div>
+
+<script>
+(() => {
+'use strict';
+
+const $ = s => document.querySelector(s);
+const out = $('#out'), ctx = out.getContext('2d');
+const srcView = $('#srcView'), sctx = srcView.getContext('2d');
+const thumb = $('#thumb'), tctx = thumb.getContext('2d');
+const wrap = $('#wrap');
+
+/* ---------- parameters ---------- */
+const DEFAULTS = {
+  // strip
+  stripX:.5, stripW:.02, top:0, bottom:1, scan:0, scanRange:.25,
+  // slices
+  slices:32, irregular:.2, gap:0,
+  // motion
+  wave:'sine', amp:.55, speed:.25, spread:.6, speedVar:.15, chaos:.05, steps:0, center:.5, bob:0,
+  // paint
+  fade:0, smear:4, stretch:1, alpha:1, blend:'source-over', mirror:'none', crisp:false, bg:'#000000',
+  // canvas
+  size:'fit',
+};
+const P = {...DEFAULTS};
+
+const pct = v => Math.round(v*100) + '%';
+const fx = (n) => v => (+v).toFixed(n);
+
+const SCHEMA = {
+  cStrip: [
+    {k:'stripX', l:'Position', min:0, max:1, step:.001, f:pct},
+    {k:'stripW', l:'Width', min:.001, max:.25, step:.001, f:v => (v*100).toFixed(1)+'%'},
+    {k:'top', l:'Top', min:0, max:.98, step:.005, f:pct},
+    {k:'bottom', l:'Bottom', min:.02, max:1, step:.005, f:pct},
+    {k:'scan', l:'Scan speed', min:0, max:2, step:.01, f:fx(2)},
+    {k:'scanRange', l:'Scan range', min:0, max:.5, step:.005, f:pct},
+  ],
+  cSlices: [
+    {k:'slices', l:'Slices', min:1, max:240, step:1, f:v => v|0, rebuild:true},
+    {k:'irregular', l:'Irregular heights', min:0, max:1, step:.01, f:pct, rebuild:true},
+    {k:'gap', l:'Gap', min:0, max:.9, step:.01, f:pct},
+  ],
+  cMotion: [
+    {k:'wave', l:'Wave', type:'select', opts:[['sine','Sine'],['triangle','Triangle'],['square','Square'],['saw','Saw'],['bounce','Bounce'],['noise','Noise'],['spring','Spring']]},
+    {k:'amp', l:'Amplitude', min:0, max:1.2, step:.01, f:pct},
+    {k:'speed', l:'Speed', min:0, max:3, step:.01, f:v => (+v).toFixed(2)+' hz'},
+    {k:'spread', l:'Phase spread', min:0, max:6, step:.01, f:v => (+v).toFixed(2)+' cyc'},
+    {k:'speedVar', l:'Speed variance', min:0, max:1, step:.01, f:pct},
+    {k:'chaos', l:'Phase chaos', min:0, max:1, step:.01, f:pct},
+    {k:'steps', l:'Stutter', min:0, max:30, step:1, f:v => +v ? v+' /s' : 'off'},
+    {k:'center', l:'Center', min:0, max:1, step:.005, f:pct},
+    {k:'bob', l:'Vertical bob', min:0, max:1, step:.01, f:pct},
+  ],
+  cPaint: [
+    {k:'fade', l:'Fade', min:0, max:1, step:.01, f:v => +v ? pct(v) : 'off (paint)'},
+    {k:'smear', l:'Smear steps', min:1, max:16, step:1, f:v => v|0},
+    {k:'stretch', l:'Stretch width', min:.1, max:12, step:.05, f:v => (+v).toFixed(2)+'×'},
+    {k:'alpha', l:'Opacity', min:.02, max:1, step:.01, f:pct},
+    {k:'blend', l:'Blend', type:'select', opts:[['source-over','Normal'],['lighten','Lighten'],['darken','Darken'],['screen','Screen'],['multiply','Multiply'],['difference','Difference'],['exclusion','Exclusion'],['overlay','Overlay'],['hue','Hue'],['luminosity','Luminosity']]},
+    {k:'mirror', l:'Mirror', type:'select', opts:[['none','None'],['x','Horizontal'],['y','Vertical'],['xy','Quad']]},
+    {k:'crisp', l:'Pixel crisp (no smoothing)', type:'check'},
+    {k:'bg', l:'Background', type:'color'},
+  ],
+  cCanvas: [
+    {k:'size', l:'Canvas size', type:'select', opts:[['fit','Fit screen'],['source','Source image'],['1080x1080','1080 × 1080'],['1920x1080','1920 × 1080'],['1080x1920','1080 × 1920'],['1080x1350','1080 × 1350'],['2160x2160','2160 × 2160'],['3840x2160','3840 × 2160']], resize:true},
+  ],
+};
+
+const PRESETS = [
+  ['Pendulum', {wave:'sine', amp:.6, speed:.22, spread:.12, speedVar:0, chaos:0, steps:0, slices:16, irregular:0, gap:0, smear:6, fade:0, stretch:1, bob:0, mirror:'none', blend:'source-over', alpha:1}],
+  ['Wave', {wave:'sine', amp:.7, speed:.3, spread:1.6, speedVar:0, chaos:0, steps:0, slices:72, irregular:0, gap:0, smear:4, fade:0, stretch:1, bob:0, mirror:'none', blend:'source-over', alpha:1}],
+  ['Weave', {wave:'triangle', amp:.85, speed:.28, spread:.5, speedVar:.1, chaos:1, steps:0, slices:40, irregular:.3, gap:0, smear:4, fade:0, stretch:1.4, bob:0, mirror:'x', blend:'source-over', alpha:1}],
+  ['Glitch', {wave:'saw', amp:.9, speed:.6, spread:.3, speedVar:.6, chaos:.6, steps:6, slices:28, irregular:.9, gap:0, smear:1, fade:.08, stretch:3, bob:0, mirror:'none', blend:'source-over', alpha:1}],
+  ['Drift', {wave:'noise', amp:.95, speed:.12, spread:.4, speedVar:.3, chaos:.5, steps:0, slices:90, irregular:.5, gap:0, smear:6, fade:0, stretch:1, bob:.15, mirror:'none', blend:'source-over', alpha:.6}],
+  ['Spectral', {wave:'spring', amp:.75, speed:.4, spread:2.5, speedVar:.4, chaos:.2, steps:0, slices:140, irregular:.2, gap:.3, smear:3, fade:.02, stretch:2, bob:0, mirror:'xy', blend:'lighten', alpha:.8}],
+];
+
+/* ---------- controls ---------- */
+const controls = {};
+function buildControls(){
+  for (const [id, items] of Object.entries(SCHEMA)){
+    const box = document.getElementById(id);
+    for (const it of items){
+      let el;
+      const id = 'p_' + it.k;
+      if (it.type === 'select'){
+        el = document.createElement('div'); el.className = 'field field--inline';
+        const lab = document.createElement('label'); lab.htmlFor = id; lab.textContent = it.l;
+        const s = document.createElement('select'); s.id = id;
+        for (const [v, t] of it.opts){ const o = document.createElement('option'); o.value = v; o.textContent = t; s.append(o); }
+        s.addEventListener('change', () => setParam(it, s.value));
+        el.append(lab, s); controls[it.k] = {it, input:s};
+      } else if (it.type === 'check'){
+        el = document.createElement('label'); el.className = 'check';
+        const c = document.createElement('input'); c.type = 'checkbox'; c.id = id;
+        c.addEventListener('change', () => setParam(it, c.checked));
+        const span = document.createElement('span'); span.textContent = it.l;
+        el.append(c, span); controls[it.k] = {it, input:c};
+      } else if (it.type === 'color'){
+        el = document.createElement('div'); el.className = 'field field--inline';
+        const lab = document.createElement('label'); lab.htmlFor = id; lab.textContent = it.l;
+        const c = document.createElement('input'); c.type = 'color'; c.id = id;
+        c.addEventListener('input', () => setParam(it, c.value));
+        el.append(lab, c); controls[it.k] = {it, input:c};
+      } else {
+        el = document.createElement('div'); el.className = 'field';
+        const lab = document.createElement('div'); lab.className = 'ss-lab';
+        const name = document.createElement('span'); name.className = 'nm';
+        const kf = document.createElement('button'); kf.className = 'kf'; kf.type = 'button';
+        kf.title = 'Keyframe at the playhead (alt-click: delete all keys of this slider)';
+        kf.setAttribute('aria-label', `${it.l} keyframe`);
+        kf.addEventListener('click', e => e.altKey ? clearParamKeys(it.k) : toggleKey(it.k));
+        const text = document.createElement('label'); text.htmlFor = id; text.textContent = it.l;
+        name.append(kf, text);
+        const val = document.createElement('output'); val.htmlFor = id;
+        lab.append(name, val);
+        const r = document.createElement('input'); r.type = 'range'; r.id = id;
+        r.min = it.min; r.max = it.max; r.step = it.step;
+        r.addEventListener('input', () => setParam(it, +r.value));
+        r.addEventListener('dblclick', () => setParam(it, DEFAULTS[it.k], true));
+        r.addEventListener('pointerdown', () => { activeInput = r; });
+        el.append(lab, r); controls[it.k] = {it, input:r, val, kf, row:el};
+      }
+      box.append(el);
+    }
+  }
+}
+function syncControls(){
+  for (const k in controls){
+    const {it, input, val} = controls[k];
+    if (it.type === 'check') input.checked = !!P[k];
+    else input.value = P[k];
+    if (val) val.textContent = it.f(P[k]);
+  }
+}
+function setParam(it, v, sync){
+  P[it.k] = v;
+  if (it.k === 'top' && P.bottom - P.top < .02) P.bottom = Math.min(1, P.top + .02);
+  if (it.k === 'bottom' && P.bottom - P.top < .02) P.top = Math.max(0, P.bottom - .02);
+  if (it.rebuild) buildSegments();
+  if (it.resize) resizeCanvas(true);
+  if (animated(it.k)){ setKey(it.k, TL.u, v); renderTimeline(); }
+  const c = controls[it.k];
+  if (c && c.val) c.val.textContent = it.f(v);
+  if (sync || it.k === 'top' || it.k === 'bottom') syncControls();
+  drawSourceViews();
+}
+function applyPreset(vals){
+  Object.assign(P, vals);
+  buildSegments(); syncControls(); clearCanvas(); drawSourceViews();
+}
+
+/* ---------- keyframes ---------- */
+// KEYS[param] = [{u, v, ease}] sorted by u; u is normalised timeline time (0..1)
+const KEYS = {};
+const TL = {len:10, mode:'loop', clock:0, u:0, sel:null};
+const EASE = {
+  smooth: p => p * p * (3 - 2 * p),
+  linear: p => p,
+  in: p => p * p * p,
+  out: p => 1 - Math.pow(1 - p, 3),
+  hold: () => 0,
+};
+const SNAP = .012;
+const STRIP_KEYS = ['stripX', 'stripW', 'top', 'bottom'];
+let activeInput = null;
+const animated = k => !!(KEYS[k] && KEYS[k].length);
+const keyAt = (k, u) => animated(k) ? KEYS[k].find(q => Math.abs(q.u - u) <= SNAP) : null;
+
+function evalKeys(arr, u){
+  if (u <= arr[0].u) return arr[0].v;
+  const last = arr[arr.length - 1];
+  if (u >= last.u) return last.v;
+  let i = 1; while (arr[i].u < u) i++;
+  const a = arr[i - 1], b = arr[i];
+  const p = (EASE[a.ease] || EASE.linear)((u - a.u) / Math.max(1e-6, b.u - a.u));
+  return a.v + (b.v - a.v) * p;
+}
+function setKey(k, u, v){
+  const arr = KEYS[k] || (KEYS[k] = []);
+  let key = arr.find(q => Math.abs(q.u - u) <= SNAP);
+  if (key) key.v = v;
+  else { key = {u, v, ease:'smooth'}; arr.push(key); arr.sort((a, b) => a.u - b.u); }
+  return key;
+}
+function removeKey(k, key){
+  const arr = KEYS[k]; if (!arr) return;
+  const i = arr.indexOf(key); if (i >= 0) arr.splice(i, 1);
+  if (!arr.length) delete KEYS[k];
+  if (TL.sel && TL.sel.key === key) TL.sel = null;
+  renderTimeline();
+}
+function toggleKey(k){
+  const hit = keyAt(k, TL.u);
+  if (hit) removeKey(k, hit);
+  else { TL.sel = {k, key: setKey(k, TL.u, P[k])}; renderTimeline(); }
+}
+function clearParamKeys(k){
+  delete KEYS[k];
+  if (TL.sel && TL.sel.k === k) TL.sel = null;
+  renderTimeline();
+}
+// write current values of params that are already animated (e.g. after dragging the strip)
+function commitKeys(list){
+  let any = false;
+  for (const k of list) if (animated(k)){ setKey(k, TL.u, P[k]); any = true; }
+  if (any) renderTimeline();
+}
+
+function tlU(){
+  const f = TL.clock / TL.len;
+  if (TL.mode === 'once') return Math.min(1, f);
+  if (TL.mode === 'pingpong'){ const q = f % 2; return q <= 1 ? q : 2 - q; }
+  return f % 1;
+}
+function applyKeys(){
+  let rebuild = false, strip = false;
+  for (const k in KEYS){
+    const c = controls[k], it = c.it;
+    let v = evalKeys(KEYS[k], TL.u);
+    if (it.step >= 1) v = Math.round(v);
+    if (v === P[k]) continue;
+    P[k] = v;
+    if (it.rebuild) rebuild = true;
+    if (STRIP_KEYS.includes(k)) strip = true;
+    if (c.input !== activeInput) c.input.value = v;
+    c.val.textContent = it.f(v);
+  }
+  if (rebuild) buildSegments();
+  if (strip) drawSourceViews();
+}
+function updateKfButtons(){
+  for (const k in controls){
+    const c = controls[k]; if (!c.kf) continue;
+    const a = animated(k);
+    c.kf.classList.toggle('has', a);
+    c.kf.classList.toggle('on', a && !!keyAt(k, TL.u));
+    c.row.classList.toggle('anim', a);
+  }
+}
+
+/* ---------- timeline ui ---------- */
+const tlEl = $('#tl'), tlRows = $('#tlRows'), tlBody = $('#tlBody'), tlHead = $('#tlHead');
+let tlLastU = -1;
+function tlDuration(){ return TL.mode === 'pingpong' ? TL.len * 2 : TL.len; }
+function updatePlayhead(){
+  const u = TL.u;
+  tlHead.style.left = `calc(var(--lab) + (100% - var(--lab) - 14px) * ${u})`;
+  $('#tlTime').textContent = `${(u * TL.len).toFixed(2)} / ${(+TL.len).toFixed(1)} s`;
+  if (Math.abs(u - tlLastU) > 1e-4){ tlLastU = u; updateKfButtons(); }
+}
+function sizePlayhead(){ tlHead.style.height = tlBody.scrollHeight + 'px'; }
+function renderRuler(){
+  const r = $('#tlRuler'); r.innerHTML = '';
+  const stepS = [.25, .5, 1, 2, 5, 10, 15, 30, 60, 120].find(s => TL.len / s <= 12) || 300;
+  for (let s = 0; s <= TL.len + 1e-6; s += stepS){
+    const d = document.createElement('div'); d.className = 'tl-tick';
+    d.style.left = (s / TL.len * 100) + '%';
+    d.textContent = (stepS < 1 ? s.toFixed(2) : s) + 's';
+    r.append(d);
+  }
+}
+function renderTimeline(){
+  tlRows.innerHTML = '';
+  const ks = Object.keys(KEYS);
+  tlEl.classList.toggle('has', ks.length > 0);
+  for (const k of ks){
+    const it = controls[k].it;
+    const row = document.createElement('div'); row.className = 'tl-row';
+    const lab = document.createElement('div'); lab.className = 'tl-lab';
+    const nm = document.createElement('span'); nm.textContent = it.l;
+    const x = document.createElement('button'); x.className = 'tl-x'; x.textContent = '×'; x.title = `Delete all keys of ${it.l}`;
+    x.onclick = () => clearParamKeys(k);
+    lab.append(nm, x);
+    const tr = document.createElement('div'); tr.className = 'tl-track';
+    const arr = KEYS[k];
+    if (arr.length > 1){
+      const sp = document.createElement('div'); sp.className = 'tl-span';
+      sp.style.left = (arr[0].u * 100) + '%'; sp.style.width = ((arr[arr.length - 1].u - arr[0].u) * 100) + '%';
+      tr.append(sp);
+    }
+    for (const key of arr){
+      const b = document.createElement('button');
+      b.className = 'key' + (TL.sel && TL.sel.key === key ? ' sel' : '') + (key.ease === 'hold' ? ' hold' : '');
+      b.style.left = (key.u * 100) + '%';
+      b.title = `${it.l}: ${it.f(key.v)} @ ${(key.u * TL.len).toFixed(2)}s · ${key.ease}`;
+      b.addEventListener('pointerdown', e => dragKey(e, k, key, b, tr));
+      b.addEventListener('dblclick', () => removeKey(k, key));
+      tr.append(b);
+    }
+    attachScrub(tr);
+    row.append(lab, tr); tlRows.append(row);
+  }
+  const sel = TL.sel;
+  $('#tlEase').disabled = !sel; $('#tlDel').disabled = !sel;
+  if (sel) $('#tlEase').value = sel.key.ease;
+  $('#tlClear').disabled = !ks.length;
+  tlLastU = -1; updatePlayhead(); sizePlayhead();
+}
+function trackU(e, tr){
+  const r = tr.getBoundingClientRect();
+  return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+}
+function seek(u){
+  TL.clock = u * TL.len; TL.u = u;
+  applyKeys(); updatePlayhead();
+}
+function attachScrub(tr){
+  tr.addEventListener('pointerdown', e => {
+    if (e.target !== tr) return;
+    try { tr.setPointerCapture(e.pointerId); } catch {}
+    seek(trackU(e, tr));
+    const move = ev => seek(trackU(ev, tr));
+    const up = () => { tr.removeEventListener('pointermove', move); tr.removeEventListener('pointerup', up); tr.removeEventListener('pointercancel', up); };
+    tr.addEventListener('pointermove', move); tr.addEventListener('pointerup', up); tr.addEventListener('pointercancel', up);
+  });
+}
+function dragKey(e, k, key, b, tr){
+  e.stopPropagation(); e.preventDefault();
+  TL.sel = {k, key};
+  tlRows.querySelectorAll('.key.sel').forEach(n => n.classList.remove('sel'));
+  b.classList.add('sel');
+  $('#tlEase').disabled = false; $('#tlDel').disabled = false; $('#tlEase').value = key.ease;
+  seek(key.u);
+  try { b.setPointerCapture(e.pointerId); } catch {}
+  const x0 = e.clientX; let moved = false;
+  const move = ev => {
+    if (!moved && Math.abs(ev.clientX - x0) < 3) return;
+    moved = true;
+    key.u = trackU(ev, tr);
+    KEYS[k].sort((a, c) => a.u - c.u);
+    b.style.left = (key.u * 100) + '%';
+    seek(key.u);
+  };
+  const up = () => {
+    b.removeEventListener('pointermove', move); b.removeEventListener('pointerup', up); b.removeEventListener('pointercancel', up);
+    if (moved) renderTimeline();
+  };
+  b.addEventListener('pointermove', move); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+}
+function wireTimeline(){
+  attachScrub($('#tlRuler'));
+  $('#tlToggle').onclick = () => {
+    const c = tlEl.classList.toggle('collapsed');
+    $('#tlToggle').classList.toggle('on', !c);
+  };
+  $('#tlStart').onclick = toStart;
+  $('#tlLen').addEventListener('change', e => {
+    const v = Math.max(1, Math.min(600, +e.target.value || 10));
+    e.target.value = v;
+    TL.clock = TL.u * v; TL.len = v;
+    renderRuler(); renderTimeline();
+  });
+  $('#tlMode').addEventListener('change', e => { TL.mode = e.target.value; TL.clock = TL.u * TL.len; });
+  $('#tlEase').addEventListener('change', e => { if (TL.sel){ TL.sel.key.ease = e.target.value; renderTimeline(); } });
+  $('#tlDel').onclick = () => TL.sel && removeKey(TL.sel.k, TL.sel.key);
+  $('#tlClear').onclick = () => {
+    if (!Object.keys(KEYS).length || !confirm('Delete all keyframes?')) return;
+    for (const k in KEYS) delete KEYS[k];
+    TL.sel = null; renderTimeline();
+  };
+  addEventListener('pointerup', () => { activeInput = null; });
+  renderRuler(); renderTimeline();
+}
+function toStart(){ TL.clock = 0; TL.u = 0; t = 0; applyKeys(); updatePlayhead(); }
+
+/* ---------- presets nav ---------- */
+const nav = $('#presetNav');
+PRESETS.forEach(([name, vals], i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = name; b.title = `Preset ${i+1} (key ${i+1})`;
+  b.addEventListener('click', () => { applyPreset(vals); markPreset(i); });
+  nav.append(b);
+});
+let presetName = null;
+function markPreset(i){
+  presetName = i >= 0 ? PRESETS[i][0] : null;
+  [...nav.children].forEach((b, j) => b.classList.toggle('is-active', j === i));
+}
+
+/* ---------- randomness ---------- */
+function mulberry32(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let seed = 7;
+const HASH = new Float32Array(512);
+(() => { const r = mulberry32(99); for (let i = 0; i < 512; i++) HASH[i] = r() * 2 - 1; })();
+function noise1(x){
+  const i = Math.floor(x), f = x - i, u = f*f*(3 - 2*f);
+  return HASH[i & 511] * (1 - u) + HASH[(i + 1) & 511] * u;
+}
+
+/* ---------- slices ---------- */
+let segs = [];
+function buildSegments(){
+  const r = mulberry32(seed);
+  const n = Math.max(1, P.slices|0);
+  const w = [];
+  for (let i = 0; i < n; i++){
+    const rnd = Math.pow(r(), 2.2) * 5 + .08;
+    w.push(1 + (rnd - 1) * P.irregular);
+  }
+  const sum = w.reduce((a, b) => a + b, 0);
+  segs = []; let acc = 0;
+  for (let i = 0; i < n; i++){
+    const f0 = acc / sum; acc += w[i];
+    segs.push({f0, f1: acc / sum, r1: r(), r2: r(), r3: r() * 97, r4: r()});
+  }
+}
+
+/* ---------- waves ---------- */
+const TAU = Math.PI * 2;
+function wave(p, s){
+  switch (P.wave){
+    case 'triangle': return (2 / Math.PI) * Math.asin(Math.sin(p));
+    case 'square': return Math.tanh(5 * Math.sin(p));
+    case 'saw': { const q = p / TAU; return (q - Math.floor(q)) * 2 - 1; }
+    case 'bounce': return Math.abs(Math.sin(p)) * 2 - 1;
+    case 'noise': return Math.max(-1, Math.min(1, noise1(p / TAU * 1.7 + s.r3) * 1.6));
+    case 'spring': { const q = (p / TAU) % 1; const qq = q < 0 ? q + 1 : q; return Math.cos(qq * TAU * 3) * Math.exp(-qq * 4) * 1.1 - .05; }
+    default: return Math.sin(p);
+  }
+}
+
+/* ---------- source ---------- */
+let src = null, srcName = 'sideslide';
+function setSource(img, name){
+  const max = 4096;
+  const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+  const s = Math.min(1, max / Math.max(w, h));
+  src = document.createElement('canvas');
+  src.width = Math.max(1, Math.round(w * s)); src.height = Math.max(1, Math.round(h * s));
+  src.getContext('2d').drawImage(img, 0, 0, src.width, src.height);
+  if (name) srcName = name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'sideslide';
+  resizeCanvas(false); clearCanvas(); sizeThumb(); drawSourceViews();
+  updateGuide();
+}
+function loadFile(file){
+  if (!file || !file.type.startsWith('image/')) return;
+  const url = URL.createObjectURL(file);
+  const im = new Image();
+  im.onload = () => { setSource(im, file.name); URL.revokeObjectURL(url); };
+  im.onerror = () => { URL.revokeObjectURL(url); alert('Could not open this image.'); };
+  im.src = url;
+}
+function makeSample(){
+  const c = document.createElement('canvas'); c.width = 1400; c.height = 1000;
+  const g = c.getContext('2d');
+  const lg = g.createLinearGradient(0, 0, 0, c.height);
+  lg.addColorStop(0, '#0b1e5b'); lg.addColorStop(.38, '#ff5e3a'); lg.addColorStop(.55, '#ffd23f');
+  lg.addColorStop(.62, '#1f8a70'); lg.addColorStop(1, '#0a0f1f');
+  g.fillStyle = lg; g.fillRect(0, 0, c.width, c.height);
+  const r = mulberry32(12);
+  const cols = ['#ff3d7f', '#3fa7ff', '#fff3b0', '#7cff6b', '#b14bff', '#ff8c1a', '#ffffff', '#00e0c6'];
+  for (let i = 0; i < 46; i++){
+    const x = r() * c.width, y = r() * c.height, rad = 20 + r() * 160;
+    const rg = g.createRadialGradient(x, y, 0, x, y, rad);
+    const col = cols[(r() * cols.length) | 0];
+    rg.addColorStop(0, col); rg.addColorStop(.6, col + 'aa'); rg.addColorStop(1, col + '00');
+    g.fillStyle = rg; g.beginPath(); g.arc(x, y, rad, 0, TAU); g.fill();
+  }
+  for (let y = 0; y < c.height; y += 6 + r() * 40){
+    g.fillStyle = cols[(r() * cols.length) | 0];
+    g.globalAlpha = .25 + r() * .6;
+    g.fillRect(0, y, c.width, 1 + r() * 7);
+  }
+  g.globalAlpha = 1;
+  return c;
+}
+
+/* ---------- canvas sizing ---------- */
+const DPR = () => Math.min(2, window.devicePixelRatio || 1);
+function wrapBox(){ const r = wrap.getBoundingClientRect(); return {w: Math.max(50, r.width), h: Math.max(50, r.height)}; }
+function targetSize(){
+  if (P.size === 'fit'){ const b = wrapBox(), d = DPR(); return [(b.w - 40) * d, (b.h - 40) * d]; }
+  if (P.size === 'source' && src) return [src.width, src.height];
+  if (P.size === 'source') return [1200, 900];
+  return P.size.split('x').map(Number);
+}
+function resizeCanvas(keep){
+  let [w, h] = targetSize().map(v => Math.max(64, Math.min(8192, Math.round(v))));
+  if (w !== out.width || h !== out.height){
+    let tmp = null;
+    if (keep){ tmp = document.createElement('canvas'); tmp.width = out.width; tmp.height = out.height; tmp.getContext('2d').drawImage(out, 0, 0); }
+    out.width = w; out.height = h;
+    ctx.fillStyle = P.bg; ctx.fillRect(0, 0, w, h);
+    if (tmp) ctx.drawImage(tmp, 0, 0, w, h);
+  }
+  layoutOut();
+}
+function layoutOut(){
+  const b = wrapBox(), pad = 20;
+  const s = Math.min((b.w - pad*2) / out.width, (b.h - pad*2) / out.height);
+  out.style.width = Math.round(out.width * s) + 'px';
+  out.style.height = Math.round(out.height * s) + 'px';
+  const d = DPR();
+  srcView.width = Math.round(b.w * d); srcView.height = Math.round(b.h * d);
+}
+function sizeThumb(){
+  const cssW = thumb.clientWidth || 296, d = DPR();
+  const aspect = src ? src.height / src.width : .66;
+  const cssH = Math.min(260, Math.max(80, cssW * aspect));
+  thumb.style.height = cssH + 'px';
+  thumb.width = Math.round(cssW * d); thumb.height = Math.round(cssH * d);
+}
+function clearCanvas(){
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  ctx.fillStyle = P.bg; ctx.fillRect(0, 0, out.width, out.height);
+}
+
+/* ---------- strip geometry ---------- */
+let t = 0;
+function stripRect(time){
+  const iw = src.width, ih = src.height;
+  let cx = P.stripX;
+  if (P.scan > 0) cx += Math.sin(time * P.scan * TAU * .25) * P.scanRange;
+  const sw = Math.max(1, P.stripW * iw);
+  const sx = Math.max(0, Math.min(iw - sw, cx * iw - sw / 2));
+  const sy0 = Math.max(0, Math.min(1, P.top)) * ih;
+  const sy1 = Math.max(sy0 + 1, Math.min(1, P.bottom) * ih);
+  return {sx, sw, sy0, sy1};
+}
+
+/* ---------- render ---------- */
+function drawAt(time){
+  const W = out.width, H = out.height;
+  const {sx, sw, sy0, sy1} = stripRect(time);
+  const sh = sy1 - sy0;
+  const scale = H / sh;
+  const dw = Math.max(1, sw * scale * P.stretch);
+  const n = segs.length;
+  const tq = P.steps > 0 ? Math.floor(time * P.steps) / P.steps : time;
+  const mx = P.mirror === 'x' || P.mirror === 'xy', my = P.mirror === 'y' || P.mirror === 'xy';
+
+  for (let i = 0; i < n; i++){
+    const s = segs[i];
+    const spd = P.speed * (1 + P.speedVar * (s.r1 * 2 - 1));
+    const ph = tq * TAU * spd + (i / n) * P.spread * TAU + s.r2 * P.chaos * TAU;
+    const v = wave(ph, s);
+    const srcY = sy0 + s.f0 * sh, srcH = Math.max(.5, (s.f1 - s.f0) * sh);
+    let dy = s.f0 * H, dh = (s.f1 - s.f0) * H;
+    if (P.gap > 0){ const g = dh * P.gap; dy += g / 2; dh -= g; }
+    if (dh < .3) continue;
+    const x = P.center * W + v * P.amp * W / 2 - dw / 2;
+    const y = dy + (P.bob ? Math.sin(ph * 1.37 + s.r4 * TAU) * P.bob * H * .08 : 0);
+
+    ctx.drawImage(src, sx, srcY, sw, srcH, x, y, dw, dh);
+    if (mx){ ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1); ctx.drawImage(src, sx, srcY, sw, srcH, x, y, dw, dh); ctx.restore(); }
+    if (my){ ctx.save(); ctx.translate(0, H); ctx.scale(1, -1); ctx.drawImage(src, sx, srcY, sw, srcH, x, y, dw, dh); ctx.restore(); }
+    if (mx && my){ ctx.save(); ctx.translate(W, H); ctx.scale(-1, -1); ctx.drawImage(src, sx, srcY, sw, srcH, x, y, dw, dh); ctx.restore(); }
+  }
+}
+function step(dt){
+  if (P.fade > 0){
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = Math.min(1, P.fade * P.fade * .35 * (dt * 60));
+    ctx.fillStyle = P.bg; ctx.fillRect(0, 0, out.width, out.height);
+  }
+  ctx.globalCompositeOperation = P.blend;
+  ctx.globalAlpha = P.alpha;
+  ctx.imageSmoothingEnabled = !P.crisp;
+  const sub = Math.max(1, P.smear | 0);
+  for (let k = 1; k <= sub; k++) drawAt(t + dt * k / sub);
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  t += dt;
+}
+
+/* ---------- source view + thumbnail ---------- */
+function fitRect(cv, pad){
+  const s = Math.min((cv.width - pad*2) / src.width, (cv.height - pad*2) / src.height);
+  return {s, ox: (cv.width - src.width * s) / 2, oy: (cv.height - src.height * s) / 2};
+}
+function drawSel(cv, c, pad){
+  c.clearRect(0, 0, cv.width, cv.height);
+  if (!src) return;
+  const f = fitRect(cv, pad), iw = src.width * f.s, ih = src.height * f.s;
+  c.imageSmoothingEnabled = true;
+  c.drawImage(src, f.ox, f.oy, iw, ih);
+  const base = {sx: Math.max(0, Math.min(1 - P.stripW, P.stripX - P.stripW / 2)) * src.width, sw: Math.max(1, P.stripW * src.width), sy0: P.top * src.height, sy1: P.bottom * src.height};
+  const rx = f.ox + base.sx * f.s, ry = f.oy + base.sy0 * f.s, rw = Math.max(1, base.sw * f.s), rh = (base.sy1 - base.sy0) * f.s;
+  c.fillStyle = 'rgba(0,0,0,.62)';
+  c.beginPath(); c.rect(f.ox, f.oy, iw, ih); c.rect(rx, ry, rw, rh); c.fill('evenodd');
+  const lw = Math.max(1, DPR());
+  c.lineWidth = lw; c.strokeStyle = '#fff';
+  c.strokeRect(rx - lw/2, ry - lw/2, rw + lw, rh + lw);
+  if (P.scan > 0){
+    const live = stripRect(t);
+    c.setLineDash([4 * lw, 3 * lw]); c.strokeStyle = 'rgba(255,255,255,.85)';
+    c.strokeRect(f.ox + live.sx * f.s, ry, Math.max(1, live.sw * f.s), rh);
+    c.setLineDash([]);
+  }
+  // handles
+  c.fillStyle = '#fff';
+  const hs = 5 * lw;
+  c.fillRect(rx + rw/2 - hs/2, ry - hs/2, hs, hs);
+  c.fillRect(rx + rw/2 - hs/2, ry + rh - hs/2, hs, hs);
+}
+let view = 'out';
+function drawSourceViews(){
+  drawSel(thumb, tctx, 0);
+  if (view === 'src') drawSel(srcView, sctx, 24 * DPR());
+}
+
+function attachSelector(cv, padFn){
+  let mode = null, u0 = 0, v0 = 0, off = 0;
+  const toImg = e => {
+    const r = cv.getBoundingClientRect();
+    const px = (e.clientX - r.left) * cv.width / r.width, py = (e.clientY - r.top) * cv.height / r.height;
+    const f = fitRect(cv, padFn());
+    return [(px - f.ox) / (src.width * f.s), (py - f.oy) / (src.height * f.s)];
+  };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  cv.addEventListener('pointerdown', e => {
+    if (!src) return;
+    const [u, v] = toImg(e);
+    cv.setPointerCapture(e.pointerId);
+    const half = Math.max(P.stripW / 2, 6 / (src.width * fitRect(cv, padFn()).s));
+    if (Math.abs(u - P.stripX) <= half && v >= P.top - .02 && v <= P.bottom + .02){
+      mode = 'move'; off = u - P.stripX;
+    } else {
+      mode = 'new'; u0 = clamp(u, 0, 1); v0 = clamp(v, 0, 1);
+      P.stripX = clamp(u0, P.stripW / 2, 1 - P.stripW / 2);
+    }
+    commitKeys(STRIP_KEYS); syncControls(); drawSourceViews();
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!mode) return;
+    let [u, v] = toImg(e); u = clamp(u, 0, 1); v = clamp(v, 0, 1);
+    if (mode === 'move'){
+      P.stripX = clamp(u - off, P.stripW / 2, 1 - P.stripW / 2);
+    } else {
+      if (Math.abs(u - u0) > .001){ P.stripW = clamp(Math.abs(u - u0), .001, .25); P.stripX = (u + u0) / 2; }
+      if (Math.abs(v - v0) > .06){ P.top = Math.min(v, v0); P.bottom = Math.max(v, v0); }
+      else { P.top = 0; P.bottom = 1; }
+    }
+    commitKeys(STRIP_KEYS); syncControls(); drawSourceViews();
+  });
+  const end = () => { mode = null; };
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', end);
+}
+
+/* ---------- loop ---------- */
+let playing = true, last = performance.now(), fpsAvg = 60;
+function frame(now){
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (dt > 0) fpsAvg += ((1 / dt) - fpsAvg) * .05;
+  if (playing && src){
+    TL.clock += dt; TL.u = tlU();
+    applyKeys();
+    step(dt);
+    if (P.scan > 0) drawSourceViews();
+    if (passRec && TL.clock >= tlDuration()){ passRec = false; if (rec) rec.stop(); }
+    hud.frame(now);
+  }
+  updatePlayhead();
+  requestAnimationFrame(frame);
+}
+// lab data (scripts/dataLayer.js): one list in the corner, never in the canvas
+const hud = AGData.hud(out, {canvas: out, code: 'SSL'});
+setInterval(() => {
+  hud.set('Source', src ? `${AGData.fmt(src.width, 0, 4)} × ${AGData.fmt(src.height, 0, 4)}` : null, 'px');
+  hud.set('Slices', AGData.fmt(segs.length, 0, 3), '');
+  hud.set('Strip', src ? AGData.fmt(P.stripW * 100, 1, 2) : null, '%');
+  hud.set('Preset', presetName, '');
+  hud.set('Time', AGData.fmt(TL.u * TL.len, 2, 3), 's');
+  hud.set('Keys', Object.keys(KEYS).length ? AGData.fmt(Object.values(KEYS).reduce((n, a) => n + a.length, 0), 0, 2) : null, '');
+}, 150);
+
+/* ---------- actions ---------- */
+function setPlaying(v){ playing = v; $('#bPlay').textContent = v ? 'Pause' : 'Play'; last = performance.now(); }
+function exportPNG(){
+  if (!src) return;
+  out.toBlob(b => download(b, `${srcName}-sideslide-${stamp()}.png`), 'image/png');
+}
+function download(blob, name){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const stamp = () => new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '');
+function randomize(){
+  const r = Math.random, pick = a => a[(r() * a.length) | 0];
+  Object.assign(P, {
+    wave: pick(['sine', 'sine', 'triangle', 'square', 'saw', 'bounce', 'noise', 'spring']),
+    amp: .3 + r() * .7, speed: .08 + r() * .7, spread: r() < .3 ? r() * .4 : r() * 3,
+    speedVar: r() * .6, chaos: r() < .5 ? r() * .2 : r(), steps: r() < .2 ? 3 + (r() * 10 | 0) : 0,
+    slices: pick([6, 12, 24, 32, 48, 64, 96, 140]), irregular: r() * .8, gap: r() < .25 ? r() * .5 : 0,
+    smear: 2 + (r() * 6 | 0), stretch: r() < .3 ? 1.5 + r() * 4 : .8 + r() * .6,
+    mirror: pick(['none', 'none', 'x', 'y', 'xy']), bob: r() < .3 ? r() * .4 : 0,
+  });
+  seed = (Math.random() * 1e9) | 0;
+  buildSegments(); syncControls(); clearCanvas(); markPreset(-1);
+}
+
+/* recording */
+let rec = null, recChunks = [], recStart = 0, recTimer = 0, passRec = false;
+function recordPass(){
+  if (rec || !src) return;
+  toStart(); clearCanvas(); setPlaying(true);
+  toggleRec();
+  if (rec) passRec = true;
+}
+function toggleRec(){
+  if (rec){ passRec = false; rec.stop(); return; }
+  if (!src || !out.captureStream || !window.MediaRecorder){ alert('Recording is not supported in this browser.'); return; }
+  const types = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
+  const mime = types.find(m => MediaRecorder.isTypeSupported(m)) || '';
+  const stream = out.captureStream(60);
+  rec = new MediaRecorder(stream, mime ? {mimeType: mime, videoBitsPerSecond: 16e6} : undefined);
+  recChunks = [];
+  rec.ondataavailable = e => e.data.size && recChunks.push(e.data);
+  rec.onstop = () => {
+    const type = rec.mimeType || 'video/webm';
+    download(new Blob(recChunks, {type}), `${srcName}-sideslide-${stamp()}.${type.includes('mp4') ? 'mp4' : 'webm'}`);
+    stream.getTracks().forEach(tr => tr.stop());
+    rec = null; clearInterval(recTimer);
+    $('#bRec').classList.remove('is-active'); $('#bRec').textContent = 'Record'; hud.set('Rec', null);
+  };
+  rec.start(250); recStart = performance.now();
+  $('#bRec').classList.add('is-active'); $('#bRec').textContent = 'Stop recording';
+  recTimer = setInterval(() => {
+    const s = (performance.now() - recStart) / 1000 | 0;
+    hud.set('Rec', `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`, '');
+  }, 250);
+}
+
+function setView(v){
+  view = v;
+  $('#tOut').classList.toggle('on', v === 'out'); $('#tSrc').classList.toggle('on', v === 'src');
+  wrap.classList.toggle('src', v === 'src');
+  layoutOut(); drawSourceViews();
+}
+
+/* ---------- wiring ---------- */
+buildControls(); buildSegments(); syncControls(); wireTimeline();
+const fileIn = $('#file');
+const openPicker = () => fileIn.click();
+$('#bImport').onclick = openPicker;
+fileIn.onchange = () => { loadFile(fileIn.files[0]); fileIn.value = ''; };
+const loadSample = () => { srcName = 'sample'; setSource(makeSample()); };
+$('#bSample').onclick = loadSample;
+$('#bPlay').onclick = () => setPlaying(!playing);
+$('#bClear').onclick = clearCanvas;
+$('#bRandom').onclick = randomize;
+$('#bPng').onclick = exportPNG;
+$('#bRec').onclick = toggleRec;
+$('#bSeed').onclick = () => { seed = (Math.random() * 1e9) | 0; buildSegments(); };
+$('#tOut').onclick = () => setView('out');
+$('#tSrc').onclick = () => setView('src');
+
+const exp = $('#cExport');
+const expRow = document.createElement('div'); expRow.className = 'button-row';
+[['Record timeline pass', recordPass], ['Save project', saveProject], ['Load project', () => $('#projFile').click()]].forEach(([l, fn], i) => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.onclick = fn;
+  (i ? expRow : exp).append(b);
+});
+exp.append(expRow);
+const projIn = document.createElement('input'); projIn.type = 'file'; projIn.accept = '.json,application/json'; projIn.id = 'projFile'; projIn.hidden = true;
+projIn.onchange = () => { const f = projIn.files[0]; projIn.value = ''; if (f) f.text().then(loadProject); };
+exp.append(projIn);
+
+function saveProject(){
+  const data = {app:'sideslide', version:1, params:P, seed, timeline:{len:TL.len, mode:TL.mode}, keys:KEYS};
+  download(new Blob([JSON.stringify(data, null, 1)], {type:'application/json'}), `${srcName}-sideslide-${stamp()}.json`);
+}
+function loadProject(text){
+  let d;
+  try { d = JSON.parse(text); } catch { alert('Not a valid project file.'); return; }
+  if (!d || d.app !== 'sideslide'){ alert('This is not a Sideslide project.'); return; }
+  Object.assign(P, DEFAULTS, d.params || {});
+  seed = d.seed ?? seed;
+  for (const k in KEYS) delete KEYS[k];
+  for (const [k, arr] of Object.entries(d.keys || {})){
+    if (controls[k] && Array.isArray(arr) && arr.length) KEYS[k] = arr.map(q => ({u:+q.u, v:+q.v, ease:EASE[q.ease] ? q.ease : 'smooth'})).sort((a, b) => a.u - b.u);
+  }
+  TL.len = d.timeline?.len || 10; TL.mode = d.timeline?.mode || 'loop'; TL.sel = null;
+  $('#tlLen').value = TL.len; $('#tlMode').value = TL.mode;
+  buildSegments(); syncControls(); resizeCanvas(true); toStart(); clearCanvas();
+  renderRuler(); renderTimeline(); drawSourceViews(); markPreset(-1);
+}
+
+attachSelector(thumb, () => 0);
+attachSelector(srcView, () => 24 * DPR());
+
+let dragDepth = 0;
+addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; document.body.classList.add('dragging'); });
+addEventListener('dragleave', e => { e.preventDefault(); if (--dragDepth <= 0){ dragDepth = 0; document.body.classList.remove('dragging'); } });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => {
+  e.preventDefault(); dragDepth = 0; document.body.classList.remove('dragging');
+  loadFile([...(e.dataTransfer?.files || [])].find(f => f.type.startsWith('image/')));
+});
+addEventListener('paste', e => {
+  const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+  if (item) loadFile(item.getAsFile());
+});
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const tag = e.target.tagName;
+  if (tag === 'SELECT' || (tag === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox')) return;
+  const k = e.key.toLowerCase();
+  const onRange = tag === 'INPUT' && e.target.type === 'range';
+  if ((k === 'delete' || k === 'backspace') && TL.sel){ e.preventDefault(); removeKey(TL.sel.k, TL.sel.key); }
+  else if (k === 'home' && !onRange){ e.preventDefault(); toStart(); }
+  else if (k === ' '){ e.preventDefault(); setPlaying(!playing); }
+  else if (k === 'c') clearCanvas();
+  else if (k === 'r') randomize();
+  else if (k === 's') exportPNG();
+  else if (k === 'v') setView(view === 'out' ? 'src' : 'out');
+  else if (/^[1-6]$/.test(k)){ const i = +k - 1; applyPreset(PRESETS[i][1]); markPreset(i); }
+});
+
+let rT = 0;
+new ResizeObserver(() => {
+  clearTimeout(rT);
+  rT = setTimeout(() => { resizeCanvas(true); sizeThumb(); drawSourceViews(); sizePlayhead(); }, 80);
+}).observe(wrap);
+
+/* ---------- first-run guide (scripts/guide.js) ---------- */
+// No image yet: "import an image", Import pulses. Once an image is in, the guidance is done.
+const guide = AGGuide.create({id: 'sideslide', stage: wrap});
+function updateGuide(){
+  if (src){ guide.hide(); if (!guide.done) guide.finish(); return; }
+  guide.show({
+    title: 'Import an image to start',
+    text: 'or drop one here',
+    actions: [
+      {label: 'Import image', primary: true, onClick: openPicker},
+      {label: 'Sample image', onClick: loadSample},
+    ],
+    pulse: $('#bImport'),
+  });
+}
+
+// On a phone the timeline starts folded, so the canvas gets the room.
+if (matchMedia('(max-width: 768px)').matches){
+  tlEl.classList.add('collapsed'); $('#tlToggle').classList.remove('on');
+}
+
+// Remember the settings between visits (scripts/savedSettings.js); the image and keyframes are not stored.
+AGSettings.persist('sideslide', {
+  get: () => ({params: {...P}, seed, tlLen: TL.len, tlMode: TL.mode}),
+  set: saved => {
+    const p = saved.params || {};
+    for (const k in DEFAULTS) if (typeof p[k] === typeof DEFAULTS[k]) P[k] = p[k];
+    if (Number.isFinite(saved.seed)) seed = saved.seed;
+    if (Number.isFinite(saved.tlLen)){ TL.len = Math.max(1, Math.min(600, saved.tlLen)); $('#tlLen').value = TL.len; }
+    if (['loop', 'pingpong', 'once'].includes(saved.tlMode)){ TL.mode = saved.tlMode; $('#tlMode').value = TL.mode; }
+    buildSegments(); syncControls(); renderRuler(); renderTimeline();
+  },
+});
+
+AGData.readouts(document.getElementById('controls'));
+resizeCanvas(false); clearCanvas(); sizeThumb();
+updateGuide();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

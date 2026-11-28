@@ -1,0 +1,1933 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PhantomStills · Accidental Graphics</title>
+  <meta name="description" content="Generate glitchy motion trails from synthetic footage. No video or photo needed.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Doto:wght,ROND@100..900,0..100&display=swap" rel="stylesheet">
+  <style>
+    /* Same black panel language as MotionStills (css/style.css, MOTION STILLS BLACK PANEL UI),
+       inlined so this file runs on its own. */
+    :root {
+      --font-ui: "Doto", system-ui;
+      --blue-accent: #2997ff;
+      --line: rgba(255, 255, 255, 0.28);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      background: #000;
+      color: #fff;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-variation-settings: "ROND" 0;
+      line-height: 1.6;
+      overflow: hidden;
+    }
+
+    #main {
+      display: flex;
+      height: 100dvh;
+      border-top: 1px solid var(--line);
+    }
+
+    #controls {
+      flex: 0 0 420px;
+      width: min(100%, 420px);
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      overflow-y: auto;
+      border-right: 1px solid var(--line);
+      background: #000;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.4) #000;
+    }
+
+    #controls::after {
+      content: "";
+      flex: 0 0 96px;
+      min-height: 96px;
+    }
+
+    .motion-panel-header {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      display: grid;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+      background: #000;
+    }
+
+    .motion-eyebrow,
+    .motion-meter {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.2;
+    }
+
+    .motion-eyebrow { text-transform: uppercase; }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 900;
+      line-height: 1.1;
+      font-variation-settings: "ROND" 70;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+    }
+
+    button,
+    select,
+    input[type="number"],
+    input[type="text"] {
+      min-height: 32px;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: 0;
+      background: #000;
+      color: #fff;
+      font: inherit;
+      font-size: 12px;
+      line-height: 1;
+      text-transform: uppercase;
+      letter-spacing: 0;
+    }
+
+    button {
+      padding: 7px 9px;
+      cursor: pointer;
+    }
+
+    button:hover,
+    button:focus-visible {
+      background: #fff;
+      color: #000;
+      outline: none;
+    }
+
+    button.is-active {
+      background: var(--blue-accent);
+      border-color: var(--blue-accent);
+      color: #000;
+    }
+
+    .motion-file-button--primary {
+      height: 46px;
+    }
+
+    .motion-primary-actions,
+    .button-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .motion-primary-actions button { height: 34px; }
+
+    .motion-group {
+      width: 100%;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .motion-group > summary {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      min-height: 42px;
+      padding: 0 16px;
+      cursor: pointer;
+      list-style: none;
+      font-size: 12px;
+      line-height: 1;
+      text-transform: uppercase;
+    }
+
+    .motion-group > summary::-webkit-details-marker { display: none; }
+    .motion-group > summary::after { content: "+"; font-size: 18px; }
+    .motion-group[open] > summary::after { content: "-"; }
+
+    .motion-group-body {
+      display: grid;
+      gap: 10px;
+      padding: 0 16px 16px;
+    }
+
+    .motion-control {
+      display: grid;
+      grid-template-columns: 82px minmax(0, 1fr) 48px;
+      align-items: center;
+      gap: 10px;
+      min-height: 34px;
+    }
+
+    .motion-control label,
+    .motion-value-input,
+    .motion-color-row label,
+    .motion-select-row label,
+    .motion-check,
+    .motion-meter {
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    .motion-meter {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      text-transform: none;
+    }
+
+    .motion-control input[type="range"] {
+      width: 100%;
+      height: 30px;
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+    }
+
+    .motion-control input[type="range"]:focus-visible {
+      outline: 2px solid var(--blue-accent);
+      outline-offset: 2px;
+    }
+
+    .motion-control input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border: 1px solid var(--blue-accent);
+      background: #000;
+    }
+
+    .motion-control input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      margin-top: -6px;
+      border: 1px solid var(--blue-accent);
+      background: var(--blue-accent);
+    }
+
+    .motion-control input[type="range"]::-moz-range-track {
+      height: 8px;
+      border: 1px solid var(--blue-accent);
+      background: #000;
+    }
+
+    .motion-control input[type="range"]::-moz-range-progress {
+      height: 8px;
+      background: var(--blue-accent);
+    }
+
+    .motion-control input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border: 1px solid var(--blue-accent);
+      border-radius: 0;
+      background: var(--blue-accent);
+    }
+
+    .motion-value-input {
+      width: 100%;
+      min-width: 0;
+      height: 30px;
+      min-height: 30px;
+      padding: 4px 5px;
+      border-color: rgba(255, 255, 255, 0.48);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .motion-check,
+    .motion-color-row,
+    .motion-select-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 30px;
+      gap: 10px;
+    }
+
+    .motion-check {
+      justify-content: flex-start;
+      cursor: pointer;
+    }
+
+    .motion-check input {
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      accent-color: #fff;
+    }
+
+    .motion-check input[data-export] { accent-color: var(--blue-accent); }
+    .motion-check:has(input[data-export]:checked) { color: var(--blue-accent); }
+
+    .motion-select-row select {
+      width: min(170px, 58%);
+      height: 30px;
+      padding: 4px 8px;
+    }
+
+    .motion-seed-row {
+      display: grid;
+      grid-template-columns: 82px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .motion-seed-row label {
+      font-size: 12px;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .motion-seed-row input { width: 100%; padding: 4px 8px; }
+
+    .motion-color-row input[type="color"] {
+      width: 48px;
+      height: 30px;
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: 0;
+      background: #000;
+    }
+
+    .motion-project-field,
+    .motion-canvas-size {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      align-items: center;
+      gap: 8px;
+    }
+
+    .motion-canvas-size {
+      grid-template-columns: 92px minmax(0, 1fr) minmax(0, 72px) minmax(0, 72px);
+    }
+
+    .motion-project-field label,
+    .motion-canvas-size label {
+      font-size: 12px;
+      line-height: 1.1;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .motion-project-field input,
+    .motion-canvas-size select,
+    .motion-canvas-size input {
+      width: 100%;
+      min-width: 0;
+      height: 34px;
+      padding: 6px 8px;
+      text-transform: none;
+    }
+
+    .motion-custom-shape { display: grid; gap: 8px; }
+    .motion-custom-shape[hidden] { display: none; }
+
+    .motion-custom-shape__top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    .motion-custom-shape canvas {
+      width: 100%;
+      max-width: 160px;
+      aspect-ratio: 1;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      background: #000;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .canvas-stage {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #000;
+    }
+
+    #canvas {
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .canvas-prompt {
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      z-index: 2;
+      transform: translateX(-50%);
+      max-width: calc(100% - 28px);
+      padding: 10px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      background: rgba(0, 0, 0, 0.62);
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 12px;
+      line-height: 1.3;
+      letter-spacing: 0.04em;
+      text-align: center;
+      text-transform: uppercase;
+      pointer-events: none;
+      user-select: none;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .canvas-prompt.hidden {
+      opacity: 0;
+      transform: translate(-50%, 14px);
+    }
+
+    .rec-badge {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 2;
+      display: none;
+      padding: 6px 10px;
+      border: 1px solid var(--blue-accent);
+      background: #000;
+      color: var(--blue-accent);
+      font-size: 12px;
+      text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rec-badge.on { display: block; }
+
+    @media (max-width: 900px) {
+      body { overflow: auto; }
+      #main { flex-direction: column; height: auto; }
+      .canvas-stage { order: -1; flex: none; height: 55dvh; padding: 10px; }
+      #controls { flex: none; width: 100%; height: auto; border-right: 0; border-top: 1px solid var(--line); }
+      .motion-panel-header { position: static; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .canvas-prompt { transition: none; }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="main">
+    <!-- Left: Controls -->
+    <div id="controls">
+      <div class="motion-panel-header">
+        <div>
+          <p class="motion-eyebrow">PhantomStills</p>
+          <h1>Settings</h1>
+        </div>
+        <button id="shuffleBtn" type="button" class="motion-file-button--primary">Generate New Motion</button>
+        <div class="motion-primary-actions" aria-label="Main actions">
+          <button id="playBtn" type="button">Play</button>
+          <button id="pauseBtn" type="button">Pause</button>
+          <button id="clearBtn" type="button">Clear Canvas</button>
+          <button id="exportBtn" type="button">Export</button>
+        </div>
+      </div>
+
+      <details class="motion-group">
+        <summary>Project</summary>
+        <div class="motion-group-body">
+          <div class="motion-project-field">
+            <label for="projectName">Project Name</label>
+            <input id="projectName" type="text" value="PhantomStills" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="motion-canvas-size">
+            <label for="canvasSizePreset">Canvas Size</label>
+            <select id="canvasSizePreset">
+              <option value="screen">Fit screen</option>
+              <option value="1920x1080">1920 x 1080</option>
+              <option value="1280x720" selected>1280 x 720</option>
+              <option value="1024x768">1024 x 768</option>
+              <option value="1080x1080">1080 x 1080</option>
+              <option value="1080x1350">1080 x 1350</option>
+              <option value="1080x1920">1080 x 1920</option>
+              <option value="custom">Custom</option>
+            </select>
+            <input id="canvasWidthInput" type="number" min="320" max="4096" step="1" value="1280" inputmode="numeric" aria-label="Canvas width">
+            <input id="canvasHeightInput" type="number" min="240" max="4096" step="1" value="720" inputmode="numeric" aria-label="Canvas height">
+          </div>
+          <button id="resetProjectBtn" type="button">Reset / New Canvas</button>
+        </div>
+      </details>
+
+      <!-- Remaining groups are generated from SCHEMA below -->
+      <div id="paramGroups"></div>
+    </div>
+
+    <!-- Right: Canvas -->
+    <div class="canvas-stage" id="stage">
+      <div class="canvas-prompt" id="hint">Drag on the canvas to paint · Space play/pause · R new motion · S save PNG</div>
+      <div class="rec-badge" id="recBadge">● Rec</div>
+      <canvas id="canvas"></canvas>
+    </div>
+  </div>
+
+<script>
+/* PhantomStills
+   MotionStills without input: a synthetic "footage" field is rendered on the GPU,
+   virtual objects move through it with different motion systems, and every object
+   stamps shape-masked copies of the field along its trail onto an accumulating paint layer.
+*/
+'use strict';
+
+const TAU = Math.PI * 2;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+// ---------- palettes (dark -> light) ----------
+const PALETTES = {
+  field:   ['#0d0d08', '#3e4a1c', '#7a7a2e', '#b3622a', '#8f93d8', '#eceaf6'],
+  sky:     ['#05070d', '#1d3d8a', '#4c86f0', '#8fb6f5', '#c9d6e8', '#ffffff'],
+  chrome:  ['#000000', '#2a2d33', '#6b707a', '#b9bec8', '#e6e9ef', '#ffffff'],
+  thermal: ['#000000', '#2b0b4f', '#8a1a5b', '#e0452b', '#f9b232', '#fff6c8'],
+  acid:    ['#000000', '#0b3d2e', '#00c26e', '#c6ff00', '#ff3fa4', '#ffffff'],
+  dusk:    ['#07040a', '#3b1d3f', '#8a3b52', '#e07a5f', '#f2cc8f', '#f4f1de'],
+  vapor:   ['#0a0014', '#3a0ca3', '#7209b7', '#f72585', '#4cc9f0', '#e0fbfc'],
+  mono:    ['#000000', '#222222', '#555555', '#999999', '#cccccc', '#ffffff'],
+};
+
+const SOURCES = [
+  ['footage', 'Footage'],
+  ['foliage', 'Foliage'],
+  ['chrome', 'Liquid Chrome'],
+  ['bokeh', 'Bokeh'],
+  ['signal', 'Signal'],
+  ['plasma', 'Plasma'],
+];
+
+const SHAPES = ['square', 'bar', 'circle', 'diamond', 'cross', 'star', 'ring', 'custom', 'mixed'];
+const MIXABLE_SHAPES = ['square', 'bar', 'circle', 'diamond', 'cross', 'star', 'ring'];
+
+// ---------- parameters ----------
+const DEFAULTS = {
+  seed: 1,
+  preset: 'Field Notes',
+  source: 'footage', palette: 'field', hue: 0, srcSpeed: 1, srcScale: 2.2, warp: 1.8,
+  contrast: 1.2, detail: 0.7, pixelate: 1, backdrop: 0, srcRes: '1',
+  mode: 'drift', count: 16, speed: 1, chaos: 0.25, spread: 0.5, drift: 0.3, edges: 'wrap', pointer: 'brush',
+  shape: 'square', brush: 60, sizeVar: 0.4, smear: 80, stamps: 30, fade: 1, texture: 0.1,
+  sample: 'reveal', grid: 0, rotate: false, sizeReactive: false,
+  debris: 0.25, debrisSize: 8, glitch: 0.08,
+  strokeEnabled: false, strokeColor: '#ffffff', strokeWidth: 2,
+  dotEnabled: false, dotShape: 'circle', dotColor: '#ffffff', dotSize: 8, dotOpacity: 1,
+  expPng: true, expPngT: false, expVideo: false, videoSecs: 10, videoFps: '30',
+};
+
+const PRESETS = {
+  'Field Notes':   {source: 'footage', palette: 'field', mode: 'drift', count: 18, brush: 70, smear: 90, sizeVar: 0.5, debris: 0.35},
+  'Chrome Orbit':  {source: 'chrome', palette: 'chrome', mode: 'orbit', count: 24, brush: 40, smear: 200, shape: 'circle', fade: 0.995, sizeVar: 0.6, debris: 0.1, spread: 0.8},
+  'Thermal Burst': {source: 'footage', palette: 'thermal', mode: 'burst', count: 40, brush: 30, smear: 120, sizeReactive: true, debris: 0.6, debrisSize: 6, speed: 1.4, fade: 0.996},
+  'Sky Walker':    {source: 'foliage', palette: 'sky', mode: 'walker', grid: 24, count: 20, brush: 48, smear: 60, glitch: 0.25, debris: 0.15},
+  'Signal Rain':   {source: 'signal', palette: 'acid', mode: 'rain', count: 30, shape: 'bar', rotate: true, brush: 50, smear: 220, fade: 0.99, glitch: 0.4, debris: 0.1},
+  'Bokeh Flock':   {source: 'bokeh', palette: 'dusk', mode: 'flock', count: 60, shape: 'circle', brush: 26, smear: 40, sizeVar: 0.7, debris: 0.2, warp: 2.5},
+  'Vortex Mosaic': {source: 'plasma', palette: 'vapor', mode: 'vortex', count: 24, grid: 16, brush: 36, smear: 120, fade: 0.99, spread: 0.6, detail: 0.9},
+  'Ribbon':        {source: 'chrome', palette: 'mono', mode: 'lissajous', count: 60, spread: 0.6, brush: 50, smear: 30, shape: 'diamond', rotate: true, debris: 0},
+  'Datamosh':      {source: 'footage', palette: 'field', mode: 'scan', sample: 'feedback', count: 12, brush: 90, smear: 300, glitch: 0.5, debris: 0.2},
+};
+
+const P = {...DEFAULTS};
+
+// ---------- deterministic random ----------
+function mulberry32(a){
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+let rnd = mulberry32(1);
+let seedInt = 1;
+
+function hash3(x, y, z){
+  let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1440670441) + seedInt | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967295;
+}
+
+function noise3(x, y, z){
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  const xf = x - xi, yf = y - yi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
+  const c = (dx, dy, dz) => hash3(xi + dx, yi + dy, zi + dz);
+  const x00 = lerp(c(0, 0, 0), c(1, 0, 0), u), x10 = lerp(c(0, 1, 0), c(1, 1, 0), u);
+  const x01 = lerp(c(0, 0, 1), c(1, 0, 1), u), x11 = lerp(c(0, 1, 1), c(1, 1, 1), u);
+  return lerp(lerp(x00, x10, v), lerp(x01, x11, v), w);
+}
+
+// ---------- DOM ----------
+const canvas = document.getElementById('canvas');
+const dispCtx = canvas.getContext('2d');
+const stage = document.getElementById('stage');
+const hint = document.getElementById('hint');
+const recBadge = document.getElementById('recBadge');
+const playBtn = document.getElementById('playBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const clearBtn = document.getElementById('clearBtn');
+const exportBtn = document.getElementById('exportBtn');
+const shuffleBtn = document.getElementById('shuffleBtn');
+const projectNameInput = document.getElementById('projectName');
+const canvasSizePresetEl = document.getElementById('canvasSizePreset');
+const canvasWidthInput = document.getElementById('canvasWidthInput');
+const canvasHeightInput = document.getElementById('canvasHeightInput');
+const resetProjectBtn = document.getElementById('resetProjectBtn');
+const paramGroups = document.getElementById('paramGroups');
+
+// ---------- canvases ----------
+let W = 1280, H = 720;
+let unit = 1;                       // size scale relative to a 720px tall canvas
+
+const paintCanvas = document.createElement('canvas');   // accumulating trails (transparent)
+const paintCtx = paintCanvas.getContext('2d');
+const sourceCanvas = document.createElement('canvas');  // current synthetic frame at canvas size
+const sourceCtx = sourceCanvas.getContext('2d');
+
+// ---------- synthetic footage (WebGL) ----------
+const FRAG = `
+precision highp float;
+uniform vec2 uRes;
+uniform float uTime, uScale, uWarp, uContrast, uHue, uDetail, uPixel, uSeed;
+uniform int uMode;
+uniform vec3 uPal[6];
+
+float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1., 0.)), u.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), u.x), u.y);
+}
+float fbm(vec2 p){
+  float v = 0., a = .5;
+  mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
+  for(int i = 0; i < 6; i++){ v += a * noise(p); p = m * p; a *= .5; }
+  return v;
+}
+float ct(float v){ return clamp((v - .5) * uContrast + .5, 0., 1.); }
+vec3 ramp(float t){
+  t = clamp(t, 0., 1.) * 5.;
+  float f = fract(t); f = f * f * (3. - 2. * f);
+  vec3 a = uPal[0], b = uPal[1];
+  for(int k = 0; k < 5; k++){ if(float(k) <= t){ a = uPal[k]; b = uPal[k + 1]; } }
+  if(t >= 5.){ a = uPal[5]; b = uPal[5]; }
+  return mix(a, b, f);
+}
+vec3 hueShift(vec3 c, float a){
+  mat3 toYIQ = mat3(.299, .596, .211, .587, -.274, -.523, .114, -.322, .312);
+  mat3 toRGB = mat3(1., 1., 1., .956, -.272, -1.106, .621, -.647, 1.703);
+  vec3 yiq = toYIQ * c;
+  float cs = cos(a), sn = sin(a);
+  yiq.yz = mat2(cs, sn, -sn, cs) * yiq.yz;
+  return toRGB * yiq;
+}
+
+void main(){
+  vec2 fc = gl_FragCoord.xy;
+  if(uPixel > 1.) fc = (floor(fc / uPixel) + .5) * uPixel;
+  vec2 uv = fc / uRes;
+  float asp = uRes.x / uRes.y;
+  vec2 so = vec2(fract(uSeed * .1234) * 97., fract(uSeed * .5678) * 89.);
+  vec2 p = (uv - .5) * vec2(asp, 1.) * uScale + so;
+  float t = uTime;
+  vec3 col;
+
+  if(uMode == 0){            // footage: domain-warped landscape, sky above, ground below
+    vec2 q = vec2(fbm(p + vec2(0., t * .12)), fbm(p + vec2(5.2, 1.3) - t * .09));
+    vec2 r = vec2(fbm(p + uWarp * q + vec2(1.7, 9.2) + t * .18), fbm(p + uWarp * q + vec2(8.3, 2.8) - t * .15));
+    float v = fbm(p + uWarp * r) + (uv.y - .5) * .55;
+    float ridge = 1. - abs(noise(p * 6. + r * 3. + t * .3) * 2. - 1.);   // twigs, grass blades
+    v += (ridge - .5) * .3 * uDetail;
+    v += (noise(p * 9. + r * 4. + t * .4) - .5) * .3 * uDetail;
+    v += (noise(p * 28. + r * 7.) - .5) * .2 * uDetail;                   // sensor grain
+    col = ramp(ct(v));
+    col *= .7 + .6 * fbm(p * 2.5 + q * 2.);                                 // uneven light
+    col += pow(max(0., fbm(p * 1.3 + r * 2. - t * .07) - .52) * 2.4, 2.5) * .9;
+  } else if(uMode == 1){     // foliage: drifting cells with leafy texture
+    vec2 g = p * 3.;
+    vec2 gi = floor(g), gf = fract(g);
+    float d1 = 8., d2 = 8., id = 0.;
+    for(int y = -1; y <= 1; y++){
+      for(int x = -1; x <= 1; x++){
+        vec2 o = vec2(float(x), float(y));
+        vec2 h = vec2(hash(gi + o), hash(gi + o + 17.3));
+        h = .5 + .45 * sin(t * .5 + 6.2831 * h);
+        vec2 rr = o + h - gf;
+        float d = dot(rr, rr);
+        if(d < d1){ d2 = d1; d1 = d; id = hash(gi + o + 3.1); } else if(d < d2){ d2 = d; }
+      }
+    }
+    float edge = sqrt(d2) - sqrt(d1);
+    float n = fbm(p * 2. + uWarp * .3 * vec2(sin(t * .2), cos(t * .17)));
+    float v = mix(id, n, .7) + (uv.y - .5) * .3;
+    col = ramp(ct(v)) * (.7 + .3 * smoothstep(0., .25, edge + (noise(p * 8.) - .5) * .3));
+    col *= 1. + (noise(p * 22. + t) - .5) * .5 * uDetail;
+  } else if(uMode == 2){     // liquid chrome: banded reflections with hot speculars
+    vec2 q = vec2(fbm(p + t * .12), fbm(p + vec2(3.1, 7.7) - t * .1));
+    float f = fbm(p + uWarp * q);
+    float v = .5 + .5 * sin(f * 14. + t * .9 + q.x * 6.);
+    col = ramp(ct(v)) + pow(v, 18.) * .9;
+    col *= 1. + (noise(p * 30.) - .5) * .2 * uDetail;
+  } else if(uMode == 3){     // bokeh: out of focus light discs
+    col = ramp(fbm(p * .5 + t * .05) * .7) * .35;
+    for(int i = 0; i < 16; i++){
+      float fi = float(i);
+      vec2 h = vec2(hash(vec2(fi, 1.3) + so), hash(vec2(fi, 7.1) + so));
+      vec2 c = so + (h - .5) * vec2(asp, 1.) * uScale * 1.1
+             + vec2(sin(t * .35 + fi * 1.7), cos(t * .27 + fi * 2.3)) * uScale * .12 * uWarp;
+      float rad = uScale * (.05 + .16 * hash(vec2(fi, 3.7) + so));
+      float m = 1. - smoothstep(rad * mix(.2, .95, uDetail), rad, length(p - c));
+      col += ramp(hash(vec2(fi, 9.2) + so)) * m * .55;
+    }
+  } else if(uMode == 4){     // signal: drifting broadcast bands with chroma offset
+    float rows = 4. + uScale * 6.;
+    float band = floor(uv.y * rows);
+    float bh = hash(vec2(band, floor(t * 1.5)) + so);
+    float bw = hash(vec2(band, 3.) + so);
+    float x = uv.x * asp * uScale * (.5 + bw * 2.) + t * (bw - .5) * 2. + bh * uWarp * .8;
+    float blocks = (step(.8, hash(vec2(floor(x * 6.), band) + so)) - .5) * .35 * uDetail;
+    col = ramp(ct(fbm(vec2(x * 1.5, band * 3.7) + so) + blocks));
+    col.r = ramp(ct(fbm(vec2(x * 1.5 + .05 * uWarp, band * 3.7) + so) + blocks)).r;
+    col *= .82 + .18 * step(.5, fract(gl_FragCoord.y * .5));
+  } else {                   // plasma
+    vec2 w = p + uWarp * .5 * vec2(fbm(p * .8 + t * .12), fbm(p * .8 + vec2(4.1, 2.7) - t * .1));
+    float v = sin(w.x * 2.1 + t) + sin(w.y * 2.7 - t * .8) + sin((w.x + w.y) * 1.6 + t * .6) + sin(length(w - so) * 3. - t * 1.1);
+    col = ramp(ct(v * .125 + .5));
+    col *= 1. + (noise(p * 14.) - .5) * .4 * uDetail;
+  }
+
+  gl_FragColor = vec4(clamp(hueShift(col, uHue), 0., 1.), 1.);
+}`;
+
+const glCanvas = document.createElement('canvas');
+const gl = glCanvas.getContext('webgl', {preserveDrawingBuffer: true, antialias: false, alpha: false});
+let glProgram = null;
+const glUniforms = {};
+
+function initGL(){
+  if(!gl) return false;
+  const compile = (type, src) => {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  };
+  try {
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAG));
+    gl.linkProgram(prog);
+    if(!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'a');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    ['uRes', 'uTime', 'uScale', 'uWarp', 'uContrast', 'uHue', 'uDetail', 'uPixel', 'uSeed', 'uMode', 'uPal']
+      .forEach(n => { glUniforms[n] = gl.getUniformLocation(prog, n); });
+    glProgram = prog;
+    return true;
+  } catch(err){
+    console.warn('PhantomStills: WebGL source unavailable, using CPU fallback.', err);
+    return false;
+  }
+}
+
+function hexToRgb(hex){
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
+}
+
+let paletteCache = {name: null, flat: null};
+function paletteFlat(){
+  if(paletteCache.name !== P.palette){
+    paletteCache = {name: P.palette, flat: new Float32Array((PALETTES[P.palette] || PALETTES.field).flatMap(hexToRgb))};
+  }
+  return paletteCache.flat;
+}
+
+// low-res CPU field for browsers without WebGL
+const cpuCanvas = document.createElement('canvas');
+const cpuCtx = cpuCanvas.getContext('2d');
+function renderSourceCPU(time, hueRad){
+  const cw = 128, ch = Math.max(2, Math.round(128 * H / W));
+  if(cpuCanvas.width !== cw || cpuCanvas.height !== ch){ cpuCanvas.width = cw; cpuCanvas.height = ch; }
+  const img = cpuCtx.createImageData(cw, ch);
+  const pal = paletteFlat();
+  const s = P.srcScale / ch;
+  for(let y = 0; y < ch; y++){
+    for(let x = 0; x < cw; x++){
+      let v = 0, a = 0.5, f = 1;
+      for(let o = 0; o < 4; o++){ v += a * noise3(x * s * f * 2, y * s * f * 2, time * 0.3 + o * 7); a *= 0.5; f *= 2; }
+      v = clamp((v - 0.5 + (0.5 - y / ch) * 0.5) * P.contrast + 0.5, 0, 1) * 5;
+      const k = Math.min(4, Math.floor(v)), fr = v - k;
+      const i = (y * cw + x) * 4;
+      for(let c = 0; c < 3; c++) img.data[i + c] = 255 * lerp(pal[k * 3 + c], pal[(k + 1) * 3 + c], fr);
+      img.data[i + 3] = 255;
+    }
+  }
+  cpuCtx.putImageData(img, 0, 0);
+  sourceCtx.imageSmoothingEnabled = true;
+  sourceCtx.drawImage(cpuCanvas, 0, 0, W, H);
+}
+
+let srcTime = 0;
+function renderSource(hueDeg){
+  const hueRad = hueDeg * Math.PI / 180;
+  if(!glProgram){
+    renderSourceCPU(srcTime, hueRad);
+    return;
+  }
+  const res = parseFloat(P.srcRes) || 0.5;
+  const gw = Math.max(16, Math.round(W * res)), gh = Math.max(16, Math.round(H * res));
+  if(glCanvas.width !== gw || glCanvas.height !== gh){ glCanvas.width = gw; glCanvas.height = gh; }
+  gl.viewport(0, 0, gw, gh);
+  gl.uniform2f(glUniforms.uRes, gw, gh);
+  gl.uniform1f(glUniforms.uTime, srcTime);
+  gl.uniform1f(glUniforms.uScale, P.srcScale);
+  gl.uniform1f(glUniforms.uWarp, P.warp);
+  gl.uniform1f(glUniforms.uContrast, P.contrast);
+  gl.uniform1f(glUniforms.uHue, hueRad);
+  gl.uniform1f(glUniforms.uDetail, P.detail);
+  gl.uniform1f(glUniforms.uPixel, P.pixelate * res);
+  gl.uniform1f(glUniforms.uSeed, seedInt);
+  gl.uniform1i(glUniforms.uMode, Math.max(0, SOURCES.findIndex(s => s[0] === P.source)));
+  gl.uniform3fv(glUniforms.uPal, paletteFlat());
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  sourceCtx.imageSmoothingEnabled = P.pixelate <= 1;
+  sourceCtx.drawImage(glCanvas, 0, 0, W, H);
+}
+
+// ---------- objects ----------
+let agents = [];
+let particles = [];
+let simT = 0;
+const modeState = {};
+const pointer = {down: false, x: 0, y: 0, lastX: 0, lastY: 0, agent: null};
+
+function baseSpeed(){ return P.speed * 3 * unit * mod.speed; }
+
+function teleport(a, x, y){
+  a.x = x; a.y = y; a.vx = 0; a.vy = 0;
+  a.skip = true;
+}
+
+function pickShape(){
+  return MIXABLE_SHAPES[Math.floor(rnd() * MIXABLE_SHAPES.length)];
+}
+
+function makeAgent(i){
+  return {
+    i, x: 0, y: 0, vx: 0, vy: 0,
+    seed: rnd(), phase: rnd() * TAU, sizeSeed: (rnd() * 2 - 1) * 0.85,
+    shape: pickShape(), skip: true,
+  };
+}
+
+function edgeMargin(){ return P.brush * unit; }
+
+function integrate(a, dt){
+  a.x += a.vx * dt;
+  a.y += a.vy * dt;
+  const m = edgeMargin();
+  if(P.edges === 'wrap'){
+    if(a.x < -m){ a.x += W + 2 * m; a.skip = true; }
+    else if(a.x > W + m){ a.x -= W + 2 * m; a.skip = true; }
+    if(a.y < -m){ a.y += H + 2 * m; a.skip = true; }
+    else if(a.y > H + m){ a.y -= H + 2 * m; a.skip = true; }
+  } else {
+    if(a.x < 0 || a.x > W){ a.vx *= -1; a.x = clamp(a.x, 0, W); }
+    if(a.y < 0 || a.y > H){ a.vy *= -1; a.y = clamp(a.y, 0, H); }
+  }
+}
+
+function addChaos(a, dt, sp){
+  if(P.chaos <= 0) return;
+  a.vx += (Math.random() - 0.5) * P.chaos * sp * 0.6 * dt;
+  a.vy += (Math.random() - 0.5) * P.chaos * sp * 0.6 * dt;
+}
+
+// position-driven modes compute a target and derive velocity from it
+function moveTo(a, nx, ny, dt){
+  a.vx = (nx - a.x) / dt;
+  a.vy = (ny - a.y) / dt;
+  a.x = nx; a.y = ny;
+}
+
+const MODES = {
+  drift: {
+    label: 'Drift',
+    init(a){ teleport(a, rnd() * W, rnd() * H); },
+    step(a, dt, sp){
+      const f = (0.0008 + (1 - P.spread) * 0.003) / unit;
+      const ang = noise3(a.x * f, a.y * f, simT * 0.004) * TAU * 2;
+      const s = sp * (0.6 + a.seed * 0.8);
+      a.vx += (Math.cos(ang) * s - a.vx) * 0.06 * dt;
+      a.vy += (Math.sin(ang) * s - a.vy) * 0.06 * dt;
+      addChaos(a, dt, sp);
+      integrate(a, dt);
+    },
+  },
+
+  orbit: {
+    label: 'Orbit',
+    init(a){
+      a.r = 0.08 + 0.92 * Math.sqrt(rnd());
+      a.ang = rnd() * TAU;
+      a.ecc = 0.55 + rnd() * 0.45;
+      a.dir = rnd() < P.chaos * 0.5 ? -1 : 1;
+      const p = this.pos(a, 0);
+      teleport(a, p[0], p[1]);
+    },
+    pos(a, wobble){
+      const rr = a.r * (0.35 + P.spread * 0.65) * (1 + wobble);
+      const cx = W / 2 + Math.sin(simT * 0.003) * W * 0.04;
+      const cy = H / 2 + Math.cos(simT * 0.0023) * H * 0.04;
+      return [cx + Math.cos(a.ang) * rr * W * 0.48, cy + Math.sin(a.ang) * rr * H * 0.48 * a.ecc];
+    },
+    step(a, dt, sp){
+      const radiusPx = Math.max(20 * unit, a.r * Math.min(W, H) * 0.48);
+      a.ang += a.dir * sp * (0.6 + a.seed * 0.8) / radiusPx * dt;
+      const wobble = P.chaos * 0.6 * (noise3(a.i * 7.1, simT * 0.01, 3) - 0.5) * 2;
+      const p = this.pos(a, wobble);
+      moveTo(a, p[0], p[1], dt);
+    },
+  },
+
+  lissajous: {
+    label: 'Lissajous',
+    frame(dt, sp){
+      if(!modeState.liss){
+        const pairs = [[1, 2], [2, 3], [3, 4], [3, 2], [5, 4], [1, 3], [4, 5], [5, 2]];
+        const [fa, fb] = pairs[Math.floor(rnd() * pairs.length)];
+        modeState.liss = {fa, fb, delta: rnd() * TAU, T: 0};
+      }
+      modeState.liss.T += sp * 0.0025 * dt / unit;
+    },
+    pos(a){
+      const L = modeState.liss;
+      const phi = (a.i / Math.max(1, P.count)) * P.spread * TAU * 0.5;
+      const wob = P.chaos * 80 * unit;
+      return [
+        W / 2 + W * 0.42 * Math.sin(L.fa * L.T + phi + L.delta) + (noise3(a.i, simT * 0.01, 1) - 0.5) * wob,
+        H / 2 + H * 0.42 * Math.sin(L.fb * L.T + phi) + (noise3(a.i, simT * 0.01, 2) - 0.5) * wob,
+      ];
+    },
+    init(a){ const p = this.pos(a); teleport(a, p[0], p[1]); },
+    step(a, dt){ const p = this.pos(a); moveTo(a, p[0], p[1], dt); },
+  },
+
+  flock: {
+    label: 'Flock',
+    init(a){
+      teleport(a, rnd() * W, rnd() * H);
+      const ang = rnd() * TAU;
+      a.vx = Math.cos(ang); a.vy = Math.sin(ang);
+    },
+    frame(dt, sp){
+      const view = 90 * unit * (0.5 + P.spread);
+      const sep = Math.max(12 * unit, P.brush * unit * 0.6);
+      for(const a of agents){
+        let ax = 0, ay = 0, cx = 0, cy = 0, sx = 0, sy = 0, n = 0;
+        for(const b of agents){
+          if(a === b) continue;
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const d = Math.hypot(dx, dy);
+          if(d > view) continue;
+          n++;
+          ax += b.vx; ay += b.vy; cx += dx; cy += dy;
+          if(d < sep && d > 0){ sx -= dx / d * (sep - d); sy -= dy / d * (sep - d); }
+        }
+        if(n){
+          a.vx += ((ax / n - a.vx) * 0.05 + cx / n * 0.004 + sx * 0.02) * dt;
+          a.vy += ((ay / n - a.vy) * 0.05 + cy / n * 0.004 + sy * 0.02) * dt;
+        }
+        const f = 0.002 / unit;
+        const turn = (noise3(a.x * f, a.y * f, simT * 0.005) - 0.5) * P.chaos * 0.3 * dt;
+        const c = Math.cos(turn), s = Math.sin(turn);
+        [a.vx, a.vy] = [a.vx * c - a.vy * s, a.vx * s + a.vy * c];
+        const v = Math.hypot(a.vx, a.vy) || 1;
+        const target = clamp(v, sp * 0.6, sp * 1.6);
+        a.vx *= target / v; a.vy *= target / v;
+      }
+    },
+    step(a, dt){ integrate(a, dt); },
+  },
+
+  burst: {
+    label: 'Burst',
+    frame(dt){
+      const e = modeState.burst || (modeState.burst = {x: W / 2, y: H / 2, t: 0});
+      e.t -= dt;
+      if(e.t <= 0){
+        const r = P.spread;
+        e.x = W / 2 + (rnd() - 0.5) * W * r;
+        e.y = H / 2 + (rnd() - 0.5) * H * r;
+        e.t = 50 + rnd() * 110;
+      }
+      if(pointer.down && P.pointer !== 'brush' && P.pointer !== 'off'){ e.x = pointer.x; e.y = pointer.y; }
+    },
+    init(a){ a.life = rnd() * 90; teleport(a, W / 2, H / 2); },
+    respawn(a, sp){
+      const e = modeState.burst;
+      teleport(a, e.x + (rnd() - 0.5) * P.brush * unit * 0.3, e.y + (rnd() - 0.5) * P.brush * unit * 0.3);
+      const ang = rnd() * TAU, v = sp * (1 + rnd() * 3) * 1.5;
+      a.vx = Math.cos(ang) * v; a.vy = Math.sin(ang) * v;
+      a.life = 30 + rnd() * 90;
+    },
+    step(a, dt, sp){
+      a.life -= dt;
+      if(a.life <= 0){ this.respawn(a, sp); return; }
+      const k = Math.pow(0.975, dt);
+      a.vx *= k; a.vy *= k;
+      addChaos(a, dt, sp);
+      a.x += a.vx * dt; a.y += a.vy * dt;
+    },
+  },
+
+  rain: {
+    label: 'Rain',
+    init(a){ teleport(a, rnd() * W, rnd() * H); },
+    step(a, dt, sp){
+      const fall = sp * (0.8 + a.seed * 1.6) * 1.4;
+      a.vy += (fall - a.vy) * 0.05 * dt;
+      a.vx = Math.sin(simT * 0.02 + a.phase) * sp * P.chaos * 1.2 + (P.spread - 0.5) * sp * 2;
+      a.x += a.vx * dt; a.y += a.vy * dt;
+      const m = edgeMargin();
+      if(a.y > H + m) teleport(a, rnd() * W, -m);
+      if(a.x < -m) a.x += W + 2 * m, a.skip = true;
+      if(a.x > W + m) a.x -= W + 2 * m, a.skip = true;
+    },
+  },
+
+  vortex: {
+    label: 'Vortex',
+    init(a){
+      a.r = rnd();
+      a.ang = rnd() * TAU;
+      const p = this.pos(a);
+      teleport(a, p[0], p[1]);
+    },
+    pos(a){
+      const cx = W / 2 + Math.sin(simT * 0.004) * W * 0.05 * (1 + P.chaos * 3);
+      const cy = H / 2 + Math.cos(simT * 0.003) * H * 0.05 * (1 + P.chaos * 3);
+      return [cx + Math.cos(a.ang) * a.r * W * 0.55, cy + Math.sin(a.ang) * a.r * H * 0.55];
+    },
+    step(a, dt, sp){
+      const rPx = Math.max(24 * unit, a.r * Math.min(W, H) * 0.55);
+      a.ang += sp * (0.6 + a.seed) * (0.6 + P.spread * 1.6) / rPx * dt;
+      a.r -= sp * (0.25 + a.seed * 0.5) * dt / (Math.min(W, H) * 0.55) * (1.4 - P.spread);
+      if(a.r < 0.015){
+        a.r = 0.85 + rnd() * 0.25;
+        const p = this.pos(a);
+        teleport(a, p[0], p[1]);
+        return;
+      }
+      const p = this.pos(a);
+      moveTo(a, p[0], p[1], dt);
+    },
+  },
+
+  scan: {
+    label: 'Scanlines',
+    rowY(){
+      const rows = Math.max(2, Math.round(4 + P.spread * 30));
+      return (Math.floor(rnd() * rows) + 0.5) * H / rows;
+    },
+    init(a){
+      a.dir = rnd() < 0.5 ? -1 : 1;
+      teleport(a, rnd() * W, this.rowY());
+    },
+    step(a, dt, sp){
+      a.vx = a.dir * sp * (1.5 + a.seed * 2);
+      a.vy = 0;
+      a.x += a.vx * dt;
+      if(Math.random() < P.chaos * 0.012 * dt){
+        teleport(a, rnd() * W, this.rowY());
+        return;
+      }
+      if(a.x < 0 || a.x > W){
+        if(rnd() < 0.5){ a.dir *= -1; a.x = clamp(a.x, 0, W); }
+        else teleport(a, a.dir > 0 ? 0 : W, this.rowY());
+      }
+    },
+  },
+
+  walker: {
+    label: 'Grid Walker',
+    cell(){ return P.grid > 0 ? P.grid * unit : Math.max(12 * unit, P.brush * unit * 0.5); },
+    init(a){
+      const g = this.cell();
+      teleport(a, Math.round(rnd() * W / g) * g, Math.round(rnd() * H / g) * g);
+      a.dir = Math.floor(rnd() * 4);
+      a.left = g * (1 + Math.floor(rnd() * 6));
+    },
+    step(a, dt, sp){
+      const g = this.cell();
+      const s = sp * (1 + a.seed) * 1.5;
+      const dx = [1, 0, -1, 0][a.dir], dy = [0, 1, 0, -1][a.dir];
+      a.vx = dx * s; a.vy = dy * s;
+      a.x += a.vx * dt; a.y += a.vy * dt;
+      a.left -= s * dt;
+      if(a.left <= 0){
+        a.x = Math.round(a.x / g) * g;
+        a.y = Math.round(a.y / g) * g;
+        const r = rnd();
+        if(r < 0.3 * (1 - P.chaos)) { /* keep going straight */ }
+        else if(r < 0.65) a.dir = (a.dir + 1) % 4;
+        else if(r < 0.98 || P.chaos < 0.5) a.dir = (a.dir + 3) % 4;
+        else a.dir = (a.dir + 2) % 4;
+        a.left = g * (1 + Math.floor(rnd() * (3 + P.spread * 12)));
+      }
+      const m = edgeMargin();
+      if(a.x < -m || a.x > W + m || a.y < -m || a.y > H + m){
+        teleport(a, ((a.x % W) + W) % W, ((a.y % H) + H) % H);
+      }
+    },
+  },
+};
+
+function initAgents(){
+  rnd = mulberry32(seedInt);
+  for(const k in modeState) delete modeState[k];
+  agents = [];
+  for(let i = 0; i < P.count; i++) agents.push(makeAgent(i));
+  const m = MODES[P.mode] || MODES.drift;
+  m.frame?.(0, baseSpeed());
+  agents.forEach(a => m.init(a));
+  particles = [];
+}
+
+function syncAgentCount(){
+  const m = MODES[P.mode] || MODES.drift;
+  while(agents.length < P.count){
+    const a = makeAgent(agents.length);
+    m.init(a);
+    agents.push(a);
+  }
+  agents.length = P.count;
+}
+
+// ---------- shapes ----------
+let customShapePoints = [
+  {x: 0.5, y: 0.08}, {x: 0.72, y: 0.34}, {x: 0.92, y: 0.5}, {x: 0.66, y: 0.66},
+  {x: 0.5, y: 0.92}, {x: 0.34, y: 0.66}, {x: 0.08, y: 0.5}, {x: 0.28, y: 0.34},
+];
+
+// builds a path centred on 0,0; returns the fill rule to clip with
+function shapePath(ctx, shape, hw, hh){
+  ctx.beginPath();
+  switch(shape){
+    case 'bar':
+      ctx.rect(-hw, -hh * 0.22, hw * 2, hh * 0.44);
+      return 'nonzero';
+    case 'circle':
+      ctx.ellipse(0, 0, hw, hh, 0, 0, TAU);
+      return 'nonzero';
+    case 'diamond':
+      ctx.moveTo(0, -hh); ctx.lineTo(hw, 0); ctx.lineTo(0, hh); ctx.lineTo(-hw, 0); ctx.closePath();
+      return 'nonzero';
+    case 'cross': {
+      const k = 0.32;
+      ctx.rect(-hw, -hh * k, hw * 2, hh * k * 2);
+      ctx.rect(-hw * k, -hh, hw * k * 2, hh * 2);
+      return 'nonzero';
+    }
+    case 'star':
+      for(let i = 0; i < 10; i++){
+        const r = i % 2 ? 0.45 : 1;
+        const ang = -Math.PI / 2 + i * Math.PI / 5;
+        ctx.lineTo(Math.cos(ang) * hw * r, Math.sin(ang) * hh * r);
+      }
+      ctx.closePath();
+      return 'nonzero';
+    case 'ring':
+      ctx.ellipse(0, 0, hw, hh, 0, 0, TAU);
+      ctx.ellipse(0, 0, hw * 0.55, hh * 0.55, 0, 0, TAU);
+      return 'evenodd';
+    case 'custom':
+      if(customShapePoints.length >= 3){
+        customShapePoints.forEach(p => ctx.lineTo((p.x - 0.5) * 2 * hw, (p.y - 0.5) * 2 * hh));
+        ctx.closePath();
+        return 'nonzero';
+      }
+      // fall through to square while the custom shape is too small
+    default:
+      ctx.rect(-hw, -hh, hw * 2, hh * 2);
+      return 'nonzero';
+  }
+}
+
+// copy a w*h rect from src (sx,sy) into the paint layer at (dx,dy), clamped to the source bounds
+function blit(src, sx, sy, w, h, dx, dy){
+  const x0 = Math.max(0, sx), y0 = Math.max(0, sy);
+  const x1 = Math.min(src.width, sx + w), y1 = Math.min(src.height, sy + h);
+  if(x1 <= x0 || y1 <= y0) return;
+  paintCtx.drawImage(src, x0, y0, x1 - x0, y1 - y0, dx + (x0 - sx), dy + (y0 - sy), x1 - x0, y1 - y0);
+}
+
+// one stamp: a shape-masked piece of `src`, sampled at (x+ox, y+oy), placed at (x, y)
+function stamp(src, x, y, half, shape, angle, ox, oy){
+  const g = P.grid * unit;
+  if(g > 1){
+    x = Math.round(x / g) * g;
+    y = Math.round(y / g) * g;
+    half = Math.max(g / 2, Math.round(half * 2 / g) * g / 2);
+  }
+  half = Math.max(1, half);
+  if(shape === 'square' && !angle){
+    const s = Math.round(half * 2);
+    blit(src, Math.round(x - half + ox), Math.round(y - half + oy), s, s, Math.round(x - half), Math.round(y - half));
+    return;
+  }
+  const r = Math.ceil(half * (angle ? 1.42 : 1));
+  paintCtx.save();
+  paintCtx.translate(x, y);
+  if(angle) paintCtx.rotate(angle);
+  const rule = shapePath(paintCtx, shape, half, half);
+  paintCtx.clip(rule);
+  paintCtx.setTransform(1, 0, 0, 1, 0, 0);
+  blit(src, Math.round(x - r + ox), Math.round(y - r + oy), r * 2, r * 2, Math.round(x - r), Math.round(y - r));
+  paintCtx.restore();
+}
+
+function strokeShape(x, y, half, shape, angle){
+  paintCtx.save();
+  paintCtx.translate(x, y);
+  if(angle) paintCtx.rotate(angle);
+  shapePath(paintCtx, shape, half, half);
+  paintCtx.strokeStyle = P.strokeColor;
+  paintCtx.lineWidth = Math.max(0.5, P.strokeWidth * unit);
+  paintCtx.stroke();
+  paintCtx.restore();
+}
+
+function drawDot(x, y){
+  const r = P.dotSize * unit / 2;
+  paintCtx.save();
+  paintCtx.globalAlpha = P.dotOpacity;
+  paintCtx.fillStyle = paintCtx.strokeStyle = P.dotColor;
+  paintCtx.lineWidth = Math.max(1, r * 0.35);
+  paintCtx.beginPath();
+  if(P.dotShape === 'square') paintCtx.fillRect(x - r, y - r, r * 2, r * 2);
+  else if(P.dotShape === 'ring'){ paintCtx.arc(x, y, r, 0, TAU); paintCtx.stroke(); }
+  else if(P.dotShape === 'cross'){
+    paintCtx.moveTo(x - r, y); paintCtx.lineTo(x + r, y);
+    paintCtx.moveTo(x, y - r); paintCtx.lineTo(x, y + r);
+    paintCtx.stroke();
+  } else { paintCtx.arc(x, y, r, 0, TAU); paintCtx.fill(); }
+  paintCtx.restore();
+}
+
+// ---------- painting ----------
+const mod = {brush: 1, smear: 1, speed: 1, hue: 0};
+
+function updateModulation(){
+  const d = P.drift;
+  mod.brush = 1 + d * 0.7 * Math.sin(simT * 0.011);
+  mod.smear = 1 + d * 0.8 * Math.sin(simT * 0.0073 + 1);
+  mod.speed = 1 + d * 0.6 * Math.sin(simT * 0.0057 + 2);
+  mod.hue = d * 60 * Math.sin(simT * 0.002);
+}
+
+function paintAgent(a, dt){
+  if(a.skip){ a.skip = false; return; }
+  const sp = Math.max(0.5, baseSpeed());
+  const vmag = Math.hypot(a.vx, a.vy);
+  let ndx, ndy;
+  if(vmag > 0.05){
+    ndx = a.vx / vmag; ndy = a.vy / vmag;
+  } else {
+    const r = Math.random() * TAU;
+    ndx = Math.cos(r) * P.texture; ndy = Math.sin(r) * P.texture;
+  }
+  const speedNorm = Math.min(3, vmag / sp);
+  const pulse = 1 + P.drift * 0.3 * Math.sin(simT * 0.02 + a.phase);
+  let size = P.brush * unit * mod.brush * Math.max(0.15, 1 + P.sizeVar * a.sizeSeed) * pulse;
+  if(P.sizeReactive) size *= clamp(0.35 + speedNorm * 0.65, 0.25, 2.5);
+  const half = size / 2;
+  const shape = P.shape === 'mixed' ? a.shape : P.shape;
+  const angle = P.rotate && vmag > 0.05 ? Math.atan2(a.vy, a.vx) : 0;
+  const smear = P.smear * unit * mod.smear;
+  const stamps = Math.max(1, Math.round(Math.min(P.stamps, smear / Math.max(4, half))));
+  const jitter = P.texture * half;
+
+  for(let s = 0; s < stamps; s++){
+    const t = (s + 1) / (stamps + 1);
+    const disp = smear * t * (0.25 + 0.75 * speedNorm);
+    const sx = a.x - ndx * disp + (Math.random() - 0.5) * jitter;
+    const sy = a.y - ndy * disp + (Math.random() - 0.5) * jitter;
+    if(P.sample === 'drag'){
+      stamp(sourceCanvas, sx, sy, half, shape, angle, a.x - sx, a.y - sy);
+    } else if(P.sample === 'feedback' && s > 0){
+      stamp(paintCanvas, sx, sy, half, shape, angle, -a.vx * dt * 1.5, -a.vy * dt * 1.5);
+    } else {
+      stamp(sourceCanvas, sx, sy, half, shape, angle, 0, 0);
+    }
+  }
+  if(P.strokeEnabled) strokeShape(a.x, a.y, half, shape, angle);
+  if(P.dotEnabled) drawDot(a.x, a.y);
+
+  if(P.debris > 0 && Math.random() < P.debris * 1.5 * dt && particles.length < 4000){
+    const n = 1 + Math.floor(Math.random() * 3 * P.debris);
+    for(let k = 0; k < n; k++){
+      const ang = Math.random() * TAU, v = sp * (0.3 + Math.random() * 1.5);
+      particles.push({
+        x: a.x + (Math.random() - 0.5) * size,
+        y: a.y + (Math.random() - 0.5) * size,
+        vx: a.vx * 0.3 + Math.cos(ang) * v,
+        vy: a.vy * 0.3 + Math.sin(ang) * v,
+        life: 20 + Math.random() * 70,
+        half: P.debrisSize * unit * (0.25 + Math.random() * 0.75),
+        every: 3 + Math.random() * 9,   // frames between stamps: scattered chips, not lines
+        wait: 0,
+      });
+    }
+  }
+}
+
+function updateParticles(dt){
+  const k = Math.pow(0.96, dt);
+  let w = 0;
+  for(let i = 0; i < particles.length; i++){
+    const p = particles[i];
+    p.life -= dt;
+    if(p.life <= 0) continue;
+    p.vx *= k; p.vy *= k;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.wait -= dt;
+    if(p.wait <= 0){
+      stamp(sourceCanvas, p.x, p.y, p.half, 'square', 0, 0, 0);
+      p.wait = p.every;
+    }
+    particles[w++] = p;
+  }
+  particles.length = w;
+}
+
+function applyGlitch(dt){
+  if(P.glitch <= 0 || Math.random() > P.glitch * 0.35 * dt) return;
+  if(Math.random() < 0.6){
+    // horizontal slice shift
+    const h = Math.max(2, Math.round((2 + Math.random() * 60) * unit));
+    const y = Math.floor(Math.random() * (H - h));
+    const dx = Math.round((Math.random() - 0.5) * P.glitch * 260 * unit);
+    paintCtx.drawImage(paintCanvas, 0, y, W, h, dx, y, W, h);
+  } else {
+    // block copy
+    const bw = Math.round((16 + Math.random() * 200) * unit), bh = Math.round((8 + Math.random() * 120) * unit);
+    const sx = Math.floor(Math.random() * Math.max(1, W - bw)), sy = Math.floor(Math.random() * Math.max(1, H - bh));
+    const dx = clamp(sx + Math.round((Math.random() - 0.5) * 300 * unit), 0, W - bw);
+    const dy = clamp(sy + Math.round((Math.random() - 0.5) * 120 * unit), 0, H - bh);
+    paintCtx.drawImage(paintCanvas, sx, sy, bw, bh, dx, dy, bw, bh);
+  }
+}
+
+function fadePaint(dt){
+  if(P.fade >= 1) return;
+  paintCtx.save();
+  paintCtx.globalCompositeOperation = 'destination-out';
+  paintCtx.fillStyle = `rgba(0,0,0,${Math.min(1, (1 - P.fade) * dt)})`;
+  paintCtx.fillRect(0, 0, W, H);
+  paintCtx.restore();
+}
+
+function applyPointerForce(dt, sp){
+  if(!pointer.down || (P.pointer !== 'attract' && P.pointer !== 'repel')) return;
+  const sign = P.pointer === 'attract' ? 1 : -1;
+  const reach = Math.min(W, H) * 0.6;
+  for(const a of agents){
+    const dx = pointer.x - a.x, dy = pointer.y - a.y;
+    const d = Math.hypot(dx, dy) + 1;
+    const f = sp * 1.2 * Math.max(0, 1 - d / reach) * sign * dt;
+    a.x += dx / d * f;
+    a.y += dy / d * f;
+  }
+}
+
+function paintPointer(dt){
+  if(!pointer.down || P.pointer !== 'brush') return;
+  const pa = pointer.agent;
+  const nvx = (pointer.x - pointer.lastX) / dt, nvy = (pointer.y - pointer.lastY) / dt;
+  pa.vx = lerp(pa.vx, nvx, 0.5);
+  pa.vy = lerp(pa.vy, nvy, 0.5);
+  pa.x = pointer.x; pa.y = pointer.y;
+  pointer.lastX = pointer.x; pointer.lastY = pointer.y;
+  paintAgent(pa, dt);
+}
+
+function composite(){
+  dispCtx.globalAlpha = 1;
+  dispCtx.fillStyle = '#000';
+  dispCtx.fillRect(0, 0, W, H);
+  if(P.backdrop > 0){
+    dispCtx.globalAlpha = P.backdrop;
+    dispCtx.drawImage(sourceCanvas, 0, 0);
+    dispCtx.globalAlpha = 1;
+  }
+  dispCtx.drawImage(paintCanvas, 0, 0);
+}
+
+// ---------- main loop ----------
+let playing = true;
+let lastNow = performance.now();
+
+function step(dt){
+  simT += dt;
+  updateModulation();
+  srcTime += dt / 60 * P.srcSpeed;
+  renderSource(P.hue + mod.hue);
+
+  const m = MODES[P.mode] || MODES.drift;
+  const sp = baseSpeed();
+  m.frame?.(dt, sp);
+  for(const a of agents) m.step(a, dt, sp);
+  applyPointerForce(dt, sp);
+
+  fadePaint(dt);
+  for(const a of agents) paintAgent(a, dt);
+  paintPointer(dt);
+  updateParticles(dt);
+  applyGlitch(dt);
+  composite();
+}
+
+function loop(now){
+  requestAnimationFrame(loop);
+  const elapsed = now - lastNow;
+  lastNow = now;
+  if(!playing) return;
+  step(clamp(elapsed / 16.667, 0.25, 2.5));
+  if(recording) updateRecordingStatus();
+}
+
+function setPlaying(on){
+  playing = on;
+  playBtn.classList.toggle('is-active', on);
+  pauseBtn.classList.toggle('is-active', !on);
+}
+
+// ---------- canvas sizing ----------
+function getStageSize(){
+  const r = stage.getBoundingClientRect();
+  const pad = window.matchMedia('(max-width: 900px)').matches ? 20 : 48;
+  return {w: Math.max(160, r.width - pad), h: Math.max(120, r.height - pad)};
+}
+
+function fitCanvasToStage(){
+  const {w, h} = getStageSize();
+  const s = Math.min(w / W, h / H);
+  canvas.style.width = `${Math.floor(W * s)}px`;
+  canvas.style.height = `${Math.floor(H * s)}px`;
+}
+
+function setCanvasSize(nw, nh){
+  nw = clamp(Math.round(nw) || 1280, 320, 4096);
+  nh = clamp(Math.round(nh) || 720, 240, 4096);
+  const sameSize = nw === W && nh === H && paintCanvas.width === nw;
+  if(!sameSize){
+    let snapshot = null;
+    if(paintCanvas.width && paintCanvas.height){
+      snapshot = document.createElement('canvas');
+      snapshot.width = paintCanvas.width; snapshot.height = paintCanvas.height;
+      snapshot.getContext('2d').drawImage(paintCanvas, 0, 0);
+    }
+    const sx = nw / (W || nw), sy = nh / (H || nh);
+    W = nw; H = nh;
+    unit = Math.min(W, H) / 720;
+    for(const c of [canvas, paintCanvas, sourceCanvas]){ c.width = W; c.height = H; }
+    if(snapshot) paintCtx.drawImage(snapshot, 0, 0, W, H);
+    for(const a of agents){ a.x *= sx; a.y *= sy; a.skip = true; }
+    particles = [];
+    canvasWidthInput.value = W;
+    canvasHeightInput.value = H;
+  }
+  fitCanvasToStage();
+  renderSource(P.hue + mod.hue);
+  composite();
+}
+
+function applyCanvasPreset(){
+  const v = canvasSizePresetEl.value;
+  if(v === 'screen'){
+    const {w, h} = getStageSize();
+    const k = Math.min(1, 1920 / Math.max(w, h));
+    setCanvasSize(w * k, h * k);
+  } else if(v === 'custom'){
+    setCanvasSize(parseInt(canvasWidthInput.value, 10), parseInt(canvasHeightInput.value, 10));
+  } else {
+    const [w, h] = v.split('x').map(Number);
+    setCanvasSize(w, h);
+  }
+}
+
+function clearPaint(){
+  paintCtx.clearRect(0, 0, W, H);
+  particles = [];
+  composite();
+}
+
+// ---------- controls (generated) ----------
+const SCHEMA = [
+  {group: 'Presets', open: true, items: [
+    {k: 'preset', label: 'Preset', type: 'select', options: Object.keys(PRESETS).map(n => [n, n])},
+    {type: 'buttons', buttons: [['applyPresetBtn', 'Apply Preset'], ['randomizeBtn', 'Shuffle All']]},
+    {k: 'seed', label: 'Seed', type: 'seed'},
+  ]},
+  {group: 'Source', items: [
+    {k: 'source', label: 'Source', type: 'select', options: SOURCES},
+    {k: 'palette', label: 'Palette', type: 'select', options: Object.keys(PALETTES).map(n => [n, cap(n)])},
+    {k: 'hue', label: 'Hue', type: 'range', min: 0, max: 360, step: 1},
+    {k: 'srcSpeed', label: 'Flow', type: 'range', min: 0, max: 4, step: 0.01},
+    {k: 'srcScale', label: 'Zoom', type: 'range', min: 0.3, max: 8, step: 0.01},
+    {k: 'warp', label: 'Warp', type: 'range', min: 0, max: 4, step: 0.01},
+    {k: 'contrast', label: 'Contrast', type: 'range', min: 0.3, max: 3, step: 0.01},
+    {k: 'detail', label: 'Detail', type: 'range', min: 0, max: 1, step: 0.01},
+    {k: 'pixelate', label: 'Pixelate', type: 'range', min: 1, max: 64, step: 1},
+    {k: 'backdrop', label: 'Backdrop', type: 'range', min: 0, max: 1, step: 0.01},
+    {k: 'srcRes', label: 'Source Res', type: 'select', options: [['0.25', '25%'], ['0.5', '50%'], ['1', '100%']]},
+  ]},
+  {group: 'Motion', open: true, items: [
+    {k: 'mode', label: 'Motion', type: 'select', options: Object.entries(MODES).map(([k, m]) => [k, m.label])},
+    {k: 'count', label: 'Objects', type: 'range', min: 1, max: 150, step: 1},
+    {k: 'speed', label: 'Speed', type: 'range', min: 0, max: 4, step: 0.01},
+    {k: 'chaos', label: 'Chaos', type: 'range', min: 0, max: 1, step: 0.01},
+    {k: 'spread', label: 'Spread', type: 'range', min: 0, max: 1, step: 0.01},
+    {k: 'drift', label: 'Evolve', type: 'range', min: 0, max: 1, step: 0.01},
+    {k: 'edges', label: 'Edges', type: 'select', options: [['wrap', 'Wrap'], ['bounce', 'Bounce']]},
+    {k: 'pointer', label: 'Pointer', type: 'select', options: [['brush', 'Paint'], ['attract', 'Attract'], ['repel', 'Repel'], ['off', 'Off']]},
+  ]},
+  {group: 'Brush', items: [
+    {k: 'shape', label: 'Shape', type: 'select', options: SHAPES.map(s => [s, cap(s)])},
+    {type: 'customShape'},
+    {k: 'brush', label: 'Brush', type: 'range', min: 1, max: 420, step: 1},
+    {k: 'sizeVar', label: 'Variation', type: 'range', min: 0, max: 1, step: 0.01},
+    {k: 'smear', label: 'Smear', type: 'range', min: 0, max: 900, step: 1},
+    {k: 'stamps', label: 'Stamps', type: 'range', min: 1, max: 90, step: 1},
+    {k: 'fade', label: 'Fade', type: 'range', min: 0.7, max: 1, step: 0.0005},
+    {k: 'texture', label: 'Texture', type: 'range', min: 0, max: 1, step: 0.01},
+    {k: 'grid', label: 'Grid', type: 'range', min: 0, max: 96, step: 1},
+    {k: 'sample', label: 'Sampling', type: 'select', options: [['reveal', 'Reveal'], ['drag', 'Drag'], ['feedback', 'Feedback']]},
+    {k: 'rotate', label: 'Rotate with motion', type: 'check'},
+    {k: 'sizeReactive', label: 'Size reacts to speed', type: 'check'},
+  ]},
+  {group: 'Glitch', items: [
+    {k: 'debris', label: 'Debris', type: 'range', min: 0, max: 1, step: 0.01},
+    {k: 'debrisSize', label: 'Debris Size', type: 'range', min: 1, max: 40, step: 1},
+    {k: 'glitch', label: 'Slices', type: 'range', min: 0, max: 1, step: 0.01},
+  ]},
+  {group: 'Overlay', items: [
+    {k: 'strokeEnabled', label: 'Stroke objects', type: 'check'},
+    {k: 'strokeColor', label: 'Stroke Color', type: 'color'},
+    {k: 'strokeWidth', label: 'Stroke', type: 'range', min: 0.5, max: 40, step: 0.5},
+    {k: 'dotEnabled', label: 'Show center dot', type: 'check'},
+    {k: 'dotShape', label: 'Dot Shape', type: 'select', options: [['circle', 'Circle'], ['square', 'Square'], ['ring', 'Ring'], ['cross', 'Cross']]},
+    {k: 'dotColor', label: 'Dot Color', type: 'color'},
+    {k: 'dotSize', label: 'Dot Size', type: 'range', min: 1, max: 80, step: 1},
+    {k: 'dotOpacity', label: 'Dot Opacity', type: 'range', min: 0.1, max: 1, step: 0.05},
+  ]},
+  {group: 'Export', items: [
+    {k: 'expPng', label: 'PNG with background', type: 'check', exportFlag: true},
+    {k: 'expPngT', label: 'PNG transparent', type: 'check', exportFlag: true},
+    {k: 'expVideo', label: 'Record video', type: 'check', exportFlag: true},
+    {k: 'videoSecs', label: 'Length (s)', type: 'range', min: 1, max: 120, step: 1},
+    {k: 'videoFps', label: 'Video FPS', type: 'select', options: [['24', '24'], ['30', '30'], ['60', '60']]},
+    {type: 'meter', id: 'exportStatus', text: 'Choose exports, then tap Export.'},
+  ]},
+];
+
+const controlEls = {};  // k -> {set(value)}
+
+function el(tag, attrs = {}, children = []){
+  const node = document.createElement(tag);
+  for(const [k, v] of Object.entries(attrs)){
+    if(k === 'text') node.textContent = v;
+    else if(k === 'class') node.className = v;
+    else node.setAttribute(k, v);
+  }
+  children.forEach(c => node.append(c));
+  return node;
+}
+
+function decimals(step){
+  const s = String(step);
+  return s.includes('.') ? s.split('.')[1].length : 0;
+}
+
+function buildControl(item){
+  const id = `p_${item.k}`;
+  switch(item.type){
+    case 'range': {
+      const range = el('input', {type: 'range', id, min: item.min, max: item.max, step: item.step});
+      const num = el('input', {type: 'number', class: 'motion-value-input', min: item.min, max: item.max, step: item.step, 'aria-label': `${item.label} value`});
+      const dp = decimals(item.step);
+      const set = v => { range.value = v; num.value = (+v).toFixed(dp); };
+      range.addEventListener('input', () => { num.value = (+range.value).toFixed(dp); setParam(item.k, +range.value); });
+      num.addEventListener('change', () => {
+        const v = clamp(parseFloat(num.value) || 0, item.min, item.max);
+        set(v); setParam(item.k, v);
+      });
+      controlEls[item.k] = {set};
+      return el('div', {class: 'motion-control'}, [el('label', {for: id, text: item.label}), range, num]);
+    }
+    case 'select': {
+      const sel = el('select', {id}, item.options.map(([v, label]) => el('option', {value: v, text: label})));
+      sel.addEventListener('change', () => setParam(item.k, sel.value));
+      controlEls[item.k] = {set: v => { sel.value = v; }};
+      return el('div', {class: 'motion-select-row'}, [el('label', {for: id, text: item.label}), sel]);
+    }
+    case 'check': {
+      const box = el('input', {type: 'checkbox', id});
+      if(item.exportFlag) box.dataset.export = '';
+      box.addEventListener('change', () => setParam(item.k, box.checked));
+      controlEls[item.k] = {set: v => { box.checked = !!v; }};
+      return el('label', {class: 'motion-check'}, [box, el('span', {text: item.label})]);
+    }
+    case 'color': {
+      const input = el('input', {type: 'color', id});
+      input.addEventListener('input', () => setParam(item.k, input.value));
+      controlEls[item.k] = {set: v => { input.value = v; }};
+      return el('div', {class: 'motion-color-row'}, [el('label', {for: id, text: item.label}), input]);
+    }
+    case 'seed': {
+      const input = el('input', {type: 'number', id, min: 1, max: 999999, step: 1, inputmode: 'numeric'});
+      const btn = el('button', {type: 'button', text: 'Reseed'});
+      input.addEventListener('change', () => setParam('seed', clamp(parseInt(input.value, 10) || 1, 1, 999999)));
+      btn.addEventListener('click', () => setParam('seed', 1 + Math.floor(Math.random() * 999998)));
+      controlEls.seed = {set: v => { input.value = v; }};
+      return el('div', {class: 'motion-seed-row'}, [el('label', {for: id, text: item.label}), input, btn]);
+    }
+    case 'buttons':
+      return el('div', {class: 'button-row'}, item.buttons.map(([bid, text]) => el('button', {type: 'button', id: bid, text})));
+    case 'meter':
+      return el('p', {class: 'motion-meter', id: item.id, text: item.text});
+    case 'customShape':
+      return el('div', {class: 'motion-custom-shape', id: 'customShapePanel', hidden: ''}, [
+        el('div', {class: 'motion-custom-shape__top'}, [
+          el('span', {text: 'Draw Shape'}),
+          el('button', {type: 'button', id: 'clearCustomShape', text: 'Clear'}),
+        ]),
+        el('canvas', {id: 'customShapeCanvas', width: 120, height: 120, 'aria-label': 'Draw custom shape'}),
+      ]);
+  }
+  return document.createTextNode('');
+}
+
+function buildControls(){
+  for(const g of SCHEMA){
+    const details = el('details', {class: 'motion-group'}, [
+      el('summary', {text: g.group}),
+      el('div', {class: 'motion-group-body'}, g.items.map(buildControl)),
+    ]);
+    if(g.open) details.open = true;
+    paramGroups.append(details);
+  }
+}
+
+function syncControls(){
+  for(const [k, c] of Object.entries(controlEls)) c.set(P[k]);
+  document.getElementById('customShapePanel').hidden = P.shape !== 'custom';
+}
+
+function setParam(k, v){
+  P[k] = v;
+  switch(k){
+    case 'seed':
+      seedInt = v;
+      controlEls.seed.set(v);
+      initAgents();
+      break;
+    case 'mode':
+      initAgents();
+      break;
+    case 'count':
+      syncAgentCount();
+      break;
+    case 'shape':
+      document.getElementById('customShapePanel').hidden = v !== 'custom';
+      break;
+    case 'grid':
+      if(P.mode === 'walker') initAgents();
+      break;
+  }
+  if(!playing){
+    renderSource(P.hue + mod.hue);
+    composite();
+  }
+}
+
+function applyPreset(name){
+  const preset = PRESETS[name];
+  if(!preset) return;
+  const keep = {seed: P.seed, expPng: P.expPng, expPngT: P.expPngT, expVideo: P.expVideo, videoSecs: P.videoSecs, videoFps: P.videoFps};
+  Object.assign(P, DEFAULTS, preset, keep, {preset: name});
+  syncControls();
+  initAgents();
+  clearPaint();
+}
+
+const pick = list => list[Math.floor(Math.random() * list.length)];
+const range = (a, b) => a + Math.random() * (b - a);
+
+function randomizeAll(){
+  const seed = 1 + Math.floor(Math.random() * 999998);
+  Object.assign(P, {
+    seed,
+    source: pick(SOURCES)[0],
+    palette: pick(Object.keys(PALETTES)),
+    hue: Math.random() < 0.6 ? 0 : Math.round(range(0, 360)),
+    srcSpeed: +range(0.3, 2).toFixed(2),
+    srcScale: +range(1, 4.5).toFixed(2),
+    warp: +range(0.5, 3).toFixed(2),
+    contrast: +range(0.8, 1.8).toFixed(2),
+    detail: +range(0.2, 0.9).toFixed(2),
+    pixelate: Math.random() < 0.75 ? 1 : Math.round(range(4, 24)),
+    mode: pick(Object.keys(MODES)),
+    count: Math.round(range(6, 60)),
+    speed: +range(0.5, 2).toFixed(2),
+    chaos: +range(0, 0.7).toFixed(2),
+    spread: +range(0.2, 0.9).toFixed(2),
+    drift: +range(0, 0.7).toFixed(2),
+    shape: pick(SHAPES.filter(s => s !== 'custom')),
+    brush: Math.round(range(18, 140)),
+    sizeVar: +range(0, 0.8).toFixed(2),
+    smear: Math.round(range(0, 360)),
+    fade: Math.random() < 0.5 ? 1 : +range(0.985, 1).toFixed(4),
+    texture: +range(0, 0.4).toFixed(2),
+    grid: Math.random() < 0.7 ? 0 : pick([8, 12, 16, 24, 32]),
+    sample: Math.random() < 0.7 ? 'reveal' : pick(['drag', 'feedback']),
+    rotate: Math.random() < 0.35,
+    sizeReactive: Math.random() < 0.3,
+    debris: +range(0, 0.6).toFixed(2),
+    debrisSize: Math.round(range(3, 14)),
+    glitch: +range(0, 0.45).toFixed(2),
+  });
+  seedInt = seed;
+  syncControls();
+  initAgents();
+  clearPaint();
+}
+
+// ---------- custom shape drawing ----------
+function setupCustomShape(){
+  const c = document.getElementById('customShapeCanvas');
+  const ctx = c.getContext('2d');
+  let drawing = false;
+  const render = () => {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+    ctx.strokeRect(c.width * 0.25, c.height * 0.25, c.width * 0.5, c.height * 0.5);
+    if(customShapePoints.length < 2) return;
+    ctx.beginPath();
+    customShapePoints.forEach(p => ctx.lineTo(p.x * c.width, p.y * c.height));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(41,151,255,0.35)';
+    ctx.fill();
+    ctx.strokeStyle = '#2997ff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  };
+  const point = e => {
+    const r = c.getBoundingClientRect();
+    return {x: clamp((e.clientX - r.left) / r.width, 0, 1), y: clamp((e.clientY - r.top) / r.height, 0, 1)};
+  };
+  c.addEventListener('pointerdown', e => { drawing = true; c.setPointerCapture(e.pointerId); customShapePoints = [point(e)]; render(); });
+  c.addEventListener('pointermove', e => {
+    if(!drawing) return;
+    const p = point(e), last = customShapePoints[customShapePoints.length - 1];
+    if(Math.hypot(p.x - last.x, p.y - last.y) > 0.02){ customShapePoints.push(p); render(); }
+  });
+  c.addEventListener('pointerup', () => { drawing = false; });
+  document.getElementById('clearCustomShape').addEventListener('click', () => { customShapePoints = []; render(); });
+  render();
+}
+
+// ---------- export ----------
+let recording = null;
+const exportStatus = () => document.getElementById('exportStatus');
+
+function getProjectSlug(){
+  return (projectNameInput.value || 'PhantomStills').trim().replace(/[^a-z0-9-_]+/gi, '_') || 'PhantomStills';
+}
+
+function timestamp(){
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`;
+}
+
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = el('a', {href: url, download: filename});
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+const canvasToBlob = c => new Promise(resolve => c.toBlob(resolve, 'image/png'));
+
+async function exportPng(transparent){
+  composite();
+  const blob = await canvasToBlob(transparent ? paintCanvas : canvas);
+  downloadBlob(blob, `${getProjectSlug()}_${transparent ? 'transparent_' : ''}${timestamp()}.png`);
+}
+
+function pickVideoType(){
+  if(!window.MediaRecorder) return null;
+  const types = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+  return types.find(t => MediaRecorder.isTypeSupported(t)) || '';
+}
+
+function startRecording(){
+  const type = pickVideoType();
+  if(type === null || !canvas.captureStream){
+    exportStatus().textContent = 'Video recording is not supported in this browser.';
+    return;
+  }
+  const fps = parseInt(P.videoFps, 10) || 30;
+  const stream = canvas.captureStream(fps);
+  const rec = new MediaRecorder(stream, {mimeType: type || undefined, videoBitsPerSecond: 24_000_000});
+  const chunks = [];
+  rec.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
+  rec.onstop = () => {
+    stream.getTracks().forEach(t => t.stop());
+    const mime = rec.mimeType || type || 'video/webm';
+    const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+    downloadBlob(new Blob(chunks, {type: mime}), `${getProjectSlug()}_${timestamp()}.${ext}`);
+    exportStatus().textContent = `Saved ${ext.toUpperCase()} (${P.videoSecs}s @ ${fps}fps).`;
+    recording = null;
+    recBadge.classList.remove('on');
+    exportBtn.textContent = 'Export';
+  };
+  recording = {rec, start: performance.now(), secs: P.videoSecs};
+  rec.start(250);
+  setPlaying(true);
+  recBadge.classList.add('on');
+  exportBtn.textContent = 'Stop Rec';
+  updateRecordingStatus();
+}
+
+function stopRecording(){
+  if(recording && recording.rec.state !== 'inactive') recording.rec.stop();
+}
+
+function updateRecordingStatus(){
+  const t = (performance.now() - recording.start) / 1000;
+  recBadge.textContent = `● Rec ${t.toFixed(1)} / ${recording.secs}s`;
+  exportStatus().textContent = `Recording… ${t.toFixed(1)}s of ${recording.secs}s`;
+  if(t >= recording.secs) stopRecording();
+}
+
+async function exportSelected(){
+  if(recording){ stopRecording(); return; }
+  const jobs = [];
+  if(P.expPng) jobs.push(exportPng(false));
+  if(P.expPngT) jobs.push(exportPng(true));
+  await Promise.all(jobs);
+  if(P.expVideo) startRecording();
+  else if(jobs.length) exportStatus().textContent = `Saved ${jobs.length} PNG${jobs.length > 1 ? 's' : ''}.`;
+  else exportStatus().textContent = 'Nothing selected. Tick an export option first.';
+}
+
+// ---------- pointer ----------
+function canvasPoint(e){
+  const r = canvas.getBoundingClientRect();
+  return {x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H};
+}
+
+function hideHint(){ hint.classList.add('hidden'); }
+
+canvas.addEventListener('pointerdown', e => {
+  if(P.pointer === 'off') return;
+  canvas.setPointerCapture(e.pointerId);
+  const p = canvasPoint(e);
+  Object.assign(pointer, {down: true, x: p.x, y: p.y, lastX: p.x, lastY: p.y});
+  pointer.agent = {...makeAgent(-1), x: p.x, y: p.y, skip: false};
+  hideHint();
+});
+canvas.addEventListener('pointermove', e => {
+  if(!pointer.down) return;
+  const p = canvasPoint(e);
+  pointer.x = p.x; pointer.y = p.y;
+});
+const endPointer = () => { pointer.down = false; };
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+
+// ---------- wiring ----------
+buildControls();
+setupCustomShape();
+
+playBtn.addEventListener('click', () => setPlaying(true));
+pauseBtn.addEventListener('click', () => setPlaying(false));
+clearBtn.addEventListener('click', clearPaint);
+exportBtn.addEventListener('click', exportSelected);
+shuffleBtn.addEventListener('click', () => { randomizeAll(); hideHint(); });
+document.getElementById('randomizeBtn').addEventListener('click', randomizeAll);
+document.getElementById('applyPresetBtn').addEventListener('click', () => applyPreset(P.preset));
+document.getElementById('p_preset').addEventListener('change', e => applyPreset(e.target.value));
+
+canvasSizePresetEl.addEventListener('change', applyCanvasPreset);
+[canvasWidthInput, canvasHeightInput].forEach(input => input.addEventListener('change', () => {
+  canvasSizePresetEl.value = 'custom';
+  applyCanvasPreset();
+}));
+resetProjectBtn.addEventListener('click', () => {
+  applyPreset(P.preset);
+  applyCanvasPreset();
+});
+
+window.addEventListener('resize', () => {
+  if(canvasSizePresetEl.value === 'screen') applyCanvasPreset();
+  else fitCanvasToStage();
+});
+
+window.addEventListener('keydown', e => {
+  if(e.target.closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+  const key = e.key.toLowerCase();
+  if(key === ' '){ e.preventDefault(); setPlaying(!playing); }
+  else if(key === 'r'){ randomizeAll(); hideHint(); }
+  else if(key === 'c') clearPaint();
+  else if(key === 's') exportPng(false);
+});
+
+initGL();
+seedInt = P.seed;
+setCanvasSize(1280, 720);
+applyPreset(P.preset);
+setPlaying(true);
+setTimeout(hideHint, 6000);
+requestAnimationFrame(loop);
+</script>
+</body>
+
+</html>
