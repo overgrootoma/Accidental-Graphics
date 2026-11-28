@@ -43,10 +43,6 @@ body.app-page {
   overflow-y: hidden;
 }
 
-body.app-page #main {
-  overflow: hidden;
-}
-
 button:disabled,
 input:disabled,
 select:disabled {
@@ -54,20 +50,10 @@ select:disabled {
   opacity: 0.5;
 }
 
-body.buttonedit-page {
-  overflow-x: hidden;
-  overflow-y: auto;
-  min-height: 100vh;
-}
-
 body.buttonedit-page #main.buttonedit {
   border-radius: 0;
   height: auto;
   min-height: calc(100vh - 72px);
-  overflow: visible;
-}
-
-body.buttonedit-page .buttonedit-stage {
   overflow: visible;
 }
 
@@ -171,13 +157,6 @@ body.buttonedit-page .buttonedit-stage canvas {
   width: 100%;
 }
 
-.mode-buttons {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
 .mode-btn {
   border: 1px solid rgba(255, 255, 255, 0.2);
   background: rgba(255, 255, 255, 0.08);
@@ -201,12 +180,6 @@ body.buttonedit-page .buttonedit-stage canvas {
   color: #05060a;
   border-color: #2997ff;
   box-shadow: 0 8px 20px rgba(41, 151, 255, 0.3);
-}
-
-@media (max-width: 1024px) {
-  #controls {
-    max-height: none;
-  }
 }
 
 @media (max-width: 900px) {
@@ -597,10 +570,6 @@ body.buttonedit-page .buttonedit-stage canvas {
   background: rgba(255, 255, 255, 0.04);
 }
 
-.archive-details {
-  text-align: left;
-}
-
 .archive-no,
 .archive-year {
   font-family: var(--ag-data-font, ui-monospace, Menlo, Consolas, monospace);
@@ -729,17 +698,6 @@ input[type=number]:hover,
     inset 0 1px 0 rgba(255, 255, 255, 0.9);
   transform: translateY(-1px);
 }
-.file-button,
-button.file-button {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  box-shadow: none;
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
-  font-weight: 400;
-  padding: 12px 18px;
-}
 
 .file-button:hover,
 button.file-button:hover,
@@ -815,10 +773,6 @@ input[type=number]:focus {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-}
-
-.canvas-stage canvas {
-  display: block;
 }
 
 .canvas-prompt {
@@ -936,18 +890,6 @@ input[type=number]:focus {
   position: relative;
 }
 
-.img-order-placeholder {
-  margin-top: 12px;
-  padding: 18px;
-  border-radius: 18px;
-  border: 1px dashed rgba(255, 255, 255, 0.35);
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 0.85rem;
-  text-align: center;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
 .img-order-placeholder.hidden {
   display: none;
 }
@@ -1058,14 +1000,6 @@ input[type=range]:focus-visible,
 
   .button-row {
     flex-wrap: wrap;
-  }
-
-  .button-row > * {
-    flex: 1 1 140px;
-  }
-
-  .mode-buttons {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .sample-modal {
@@ -1183,13 +1117,6 @@ body.motion-page #controls.motion-controls::after {
   min-height: 96px;
 }
 
-body.motion-page #controls.motion-controls,
-body.motion-page #controls.motion-controls *,
-body.panel-ui-page #controls,
-body.panel-ui-page #controls * {
-  box-sizing: border-box;
-}
-
 .motion-panel-header {
   position: sticky;
   top: 0;
@@ -1214,55 +1141,10 @@ body.panel-ui-page #controls * {
   text-transform: uppercase;
 }
 
-.motion-page h1 {
-  margin: 0;
-  color: #fff;
-  font-size: 22px;
-  line-height: 1.1;
-  letter-spacing: 0;
-}
-
-.motion-file-button {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 34px;
-  min-height: 34px;
-  width: 100%;
-  padding: 6px 5px;
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  border-radius: 0;
-  color: #fff;
-  background: #000;
-  cursor: pointer;
-  font-size: 12px;
-  line-height: 1;
-  text-transform: uppercase;
-}
-
-.motion-file-button--primary {
-  height: 46px;
-  min-height: 46px;
-}
-
-.motion-file-button--webcam {
-  height: 26px;
-  min-height: 26px;
-  padding-block: 4px;
-}
-
 .motion-file-button:hover,
 .motion-file-button:focus-within {
   background: #fff;
   color: #000;
-}
-
-.motion-file-button input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
 }
 
 .motion-project-field {
@@ -1301,13 +1183,6 @@ body.panel-ui-page #controls * {
   width: 100%;
 }
 
-.motion-canvas-size label {
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 12px;
-  line-height: 1.1;
-  text-transform: uppercase;
-}
-
 .motion-canvas-size select,
 .motion-canvas-size input {
   width: 100%;
@@ -1320,10 +1195,6 @@ body.panel-ui-page #controls * {
   color: #fff;
   font: inherit;
   font-size: 12px;
-}
-
-.motion-group-body > #resetProjectBtn {
-  width: 100%;
 }
 
 .motion-primary-actions {
@@ -1374,11 +1245,6 @@ body.motion-page button:focus-visible {
   box-shadow: none;
 }
 
-.motion-group {
-  width: 100%;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.28);
-}
-
 .motion-group > summary {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -1405,20 +1271,6 @@ body.motion-page button:focus-visible {
   content: "-";
 }
 
-.motion-group-body {
-  display: grid;
-  gap: 10px;
-  padding: 0 16px 16px;
-}
-
-.motion-control {
-  display: grid;
-  grid-template-columns: 82px minmax(0, 1fr) 48px;
-  align-items: center;
-  gap: 10px;
-  min-height: 34px;
-}
-
 .motion-control label,
 .motion-control output,
 .motion-value-input,
@@ -1435,19 +1287,6 @@ body.motion-page button:focus-visible {
 .motion-meter {
   text-align: right;
   font-variant-numeric: tabular-nums;
-}
-
-body.motion-page .motion-control input[type="range"] {
-  width: 100%;
-  height: 30px;
-  min-height: 30px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  accent-color: var(--blue-accent);
-  appearance: none;
-  -webkit-appearance: none;
 }
 
 body.motion-page .motion-control input[type="range"]:focus-visible {
@@ -1532,11 +1371,6 @@ body.motion-page .motion-control input[type="range"]::-moz-range-thumb {
   font-size: 12px;
 }
 
-.motion-custom-shape {
-  display: grid;
-  gap: 8px;
-}
-
 .motion-custom-shape__top {
   display: flex;
   align-items: center;
@@ -1544,16 +1378,6 @@ body.motion-page .motion-control input[type="range"]::-moz-range-thumb {
   gap: 10px;
   color: rgba(255, 255, 255, 0.9);
   font-size: 12px;
-}
-
-.motion-custom-shape__top span {
-  text-transform: uppercase;
-}
-
-.motion-custom-shape__top button {
-  width: auto;
-  min-height: 28px;
-  padding: 5px 10px;
 }
 
 .motion-custom-shape canvas {
@@ -1655,10 +1479,6 @@ body.motion-page #canvas {
 }
 
 @media (max-width: 900px) {
-  body.motion-page {
-    height: auto;
-    overflow-y: auto;
-  }
 
   body.motion-page #main {
     min-height: calc(100dvh - 60px);
@@ -1694,10 +1514,6 @@ body.motion-page #canvas {
 }
 
 @media (max-width: 520px) {
-  .motion-control {
-    grid-template-columns: 72px minmax(0, 1fr) 42px;
-    gap: 8px;
-  }
 
   .motion-layer__actions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1787,10 +1603,6 @@ body.ag-sheet.motion-page #canvas {
   max-height: none;
 }
 
-body.ag-sheet.motion-page .motion-group > summary {
-  min-height: 48px;
-}
-
 body.ag-sheet.motion-page .motion-file-button,
 body.ag-sheet.motion-page .motion-file-button--webcam,
 body.ag-sheet.motion-page button,
@@ -1800,43 +1612,15 @@ body.ag-sheet.motion-page .motion-primary-actions button {
   height: auto;
 }
 
-body.ag-sheet.motion-page input[type="number"],
-body.ag-sheet.motion-page input[type="text"],
-body.ag-sheet.motion-page select,
-body.ag-sheet.motion-page .motion-value-input,
-body.ag-sheet.motion-page .motion-layer__title {
-  min-height: 40px;
-  height: 40px;
-  font-size: 16px;
-}
-
-body.ag-sheet.motion-page .motion-control {
-  grid-template-columns: 72px minmax(0, 1fr) 64px;
-  min-height: 44px;
-}
-
-body.ag-sheet.motion-page .motion-control input[type="range"] {
-  height: 40px;
-}
-
 body.ag-sheet.motion-page .motion-check,
 body.ag-sheet.motion-page .motion-color-row,
 body.ag-sheet.motion-page .motion-select-row {
   min-height: 40px;
 }
 
-body.ag-sheet.motion-page .motion-check input {
-  width: 22px;
-  height: 22px;
-}
-
 body.ag-sheet.motion-page .motion-color-row input[type="color"] {
   width: 56px;
   height: 40px;
-}
-
-body.ag-sheet.motion-page .motion-canvas-size {
-  grid-template-columns: 92px minmax(0, 1fr);
 }
 
 /* Shared black panel UI for active app pages except Swing */
@@ -1896,37 +1680,11 @@ body.panel-ui-page .file-button:focus-visible {
   box-shadow: none;
 }
 
-body.panel-ui-page #controls label,
-body.panel-ui-page #controls button,
-body.panel-ui-page #controls input[type="range"],
-body.panel-ui-page #controls input[type="number"],
-body.panel-ui-page #controls select {
-  width: 100%;
-}
-
 body.panel-ui-page .motion-primary-actions button {
   width: auto;
   min-width: 0;
   padding: 6px 5px;
   white-space: normal;
-}
-
-body.panel-ui-page .button-row {
-  gap: 6px;
-}
-
-body.panel-ui-page .mode-buttons {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  margin-bottom: 0;
-}
-
-body.panel-ui-page .mode-btn {
-  border-radius: 0;
-  background: #000;
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.7);
-  box-shadow: none;
 }
 
 body.panel-ui-page .mode-btn:hover,
@@ -1955,13 +1713,6 @@ body.panel-ui-page .layer-card.is-active {
   box-shadow: none;
 }
 
-body.panel-ui-page .focus-row input[type="color"],
-body.panel-ui-page input[type="color"] {
-  border-radius: 0;
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  background: #000;
-}
-
 body.panel-ui-page .canvas-stage,
 body.panel-ui-page #main > canvas {
   background: #000;
@@ -1969,10 +1720,6 @@ body.panel-ui-page #main > canvas {
 }
 
 @media (max-width: 900px) {
-  body.panel-ui-page {
-    height: auto;
-    overflow-y: auto;
-  }
 
   body.panel-ui-page #main {
     min-height: calc(100dvh - 60px);
@@ -2013,14 +1760,6 @@ body.panel-ui-page #main > canvas {
 /* =========================================================
    TYPOGRAPHY & CONTENT
 ========================================================= */
-
-main {
-  padding: clamp(2rem, 6vw, 4rem) clamp(1.5rem, 6vw, 2.5rem);
-  max-width: 980px;
-  width: 100%;
-  margin: 0 auto;
-  box-sizing: border-box;
-}
 
 h1 {
   font-weight: 900;
@@ -2341,10 +2080,6 @@ figure img {
   justify-content: space-between;
 }
 
-.control-block input[type=range] {
-  width: 100%;
-}
-
 .button-lab__indicator,
 .button-lab__helper {
   margin: 10px 0 0;
@@ -2458,10 +2193,6 @@ figure img {
   min-height: 120px;
 }
 
-.effects-grid .effect-card .effect-btn {
-  min-height: 90px;
-}
-
 .buttonedit-stage .effect-card {
   display: flex;
   flex-direction: column;
@@ -2560,11 +2291,6 @@ figure img {
   color: #fff;
 }
 
-.buttonedit-stage .effect-slider input[type="range"] {
-  width: 100%;
-  accent-color: var(--blue-accent);
-}
-
 @media (max-width: 1100px) {
   #main.buttonedit {
     flex-direction: column;
@@ -2580,10 +2306,6 @@ figure img {
     grid-template-columns: 1fr;
   }
 
-  .effect-panel--left,
-  .effect-panel--right {
-    width: 100%;
-  }
 }
 
 @media (max-width: 640px) {
@@ -2591,9 +2313,6 @@ figure img {
     padding: 0;
   }
 
-  .buttonedit-stage canvas {
-    width: 100%;
-  }
 }
 
 /* =========================================================

@@ -117,13 +117,6 @@ html body.tool-ui:not(#_) :is(#controls, #ui, #isoPanel) .tool-title {
   letter-spacing: 0.02em;
   text-transform: none;
 }
-html body.tool-ui:not(#_) :is(#controls, #ui, #isoPanel) .tool-lede {
-  margin: -4px 0 0;
-  color: var(--ui-muted);
-  font-family: var(--ui-text);
-  font-size: 12px;
-  line-height: 1.5;
-}
 html body.tool-ui:not(#_) :is(#controls, #ui, #isoPanel) .tool-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -262,14 +255,6 @@ html body.tool-ui:not(#_) :is(#controls, #ui, #isoPanel) .motion-control > input
 html body.tool-ui:not(#_) :is(#controls, #ui, #isoPanel) .motion-control > :is(output, .motion-value-input, .ag-readout) {
   grid-area: value;
   justify-self: end;
-}
-html body.tool-ui:not(#_) :is(#controls, #ui, #isoPanel) .motion-value-input {
-  width: 72px;
-  min-height: 24px;
-  height: 24px;
-  padding: 0 6px;
-  text-align: right;
-  font-size: 11px;
 }
 
 /* ---------- Buttons ---------- */
@@ -663,10 +648,6 @@ html body.tool-ui:not(#_) :is(#controls, #ui, #isoPanel) :is(button:not(.key-but
   color: var(--ui-fg);
   border-color: var(--ui-line-strong);
 }
-html body.tool-ui:not(#_) :is(#controls, #ui, #isoPanel) :is(.motion-meter, .tool-hint) {
-  padding: 0;
-  text-indent: 0;
-}
 /* MotionStills: canvas size preset + width / height. */
 html body.tool-ui:not(#_) :is(#controls, #ui, #isoPanel) .motion-canvas-size {
   display: grid;
@@ -725,9 +706,6 @@ html body.tool-ui:not(#_) #isoPanel .group-body {
 }
 html body.tool-ui:not(#_) #isoPanel .group-body > * {
   margin-top: 0;
-}
-html body.tool-ui:not(#_) #isoPanel .tool-actions .check {
-  justify-content: center;
 }
 html body.tool-ui:not(#_) #isoPanel :is(.color-row, .source-head) {
   display: grid;

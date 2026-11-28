@@ -28,17 +28,6 @@
   }
 }
 
-/* ---------- Base mono label ---------- */
-.ag-readout,
-.ag-hud {
-  font-family: var(--ag-data-font);
-  font-size: var(--ag-data-size);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: var(--ag-data-track);
-  line-height: 1.25;
-  text-transform: uppercase;
-}
-
 /* ---------- Readout: LABEL 042 PX ---------- */
 .ag-readout {
   display: inline-flex;
@@ -47,7 +36,6 @@
   color: var(--ag-data-fg);
   white-space: nowrap;
 }
-.ag-readout__unit { color: var(--ag-data-dim); }
 .ag-readout__value { display: inline-block; font-weight: 500; }
 /* A readout that AGData.readouts() put into a slider's <label>: sits at its right edge. */
 .ag-readout--in-label { float: right; margin-left: auto; padding-left: .75em; }
