@@ -1,0 +1,14 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Start lokaal",
+      "detail": "Site lokaal draaien op http://localhost:8000/Accidental-Graphics/",
+      "type": "shell",
+      "command": "python3 tools/serve.py",
+      "isBackground": true,
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    }
+  ]
+}
