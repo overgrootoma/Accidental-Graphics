@@ -18,7 +18,6 @@
   --ag-data-font: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
   --ag-data-size: 10px;
   --ag-data-track: .08em;
-  --ag-data-line: 1px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -30,11 +29,8 @@
 }
 
 /* ---------- Base mono label ---------- */
-.ag-mono,
 .ag-readout,
-.ag-hud,
-.ag-fig,
-.ag-tag {
+.ag-hud {
   font-family: var(--ag-data-font);
   font-size: var(--ag-data-size);
   font-variant-numeric: tabular-nums;
@@ -51,7 +47,6 @@
   color: var(--ag-data-fg);
   white-space: nowrap;
 }
-.ag-readout__label,
 .ag-readout__unit { color: var(--ag-data-dim); }
 .ag-readout__value { display: inline-block; font-weight: 500; }
 /* A readout that AGData.readouts() put into a slider's <label>: sits at its right edge. */
@@ -65,27 +60,6 @@
 .ag-tick-b { animation: ag-tick-b var(--ag-dur-2) var(--ag-ease-out); }
 .ag-readout .ag-tick-a,
 .ag-readout .ag-tick-b { display: inline-block; }
-
-/* ---------- Specimen tag: SPEC. ISO-0007 ---------- */
-.ag-tag {
-  display: inline-block;
-  padding: 1px 5px;
-  border: var(--ag-data-line) solid var(--ag-data-fg);
-  color: var(--ag-data-fg);
-}
-
-/* ---------- Figure caption: FIG. 01 — ... ---------- */
-.ag-fig { color: var(--ag-data-dim); }
-.ag-fig::before { content: attr(data-fig) " \2014  "; color: var(--ag-data-fg); }
-.ag-fig:not([data-fig])::before { content: none; }
-
-/* ---------- Dashed guide (horizontal by default) ---------- */
-.ag-guide {
-  border: 0;
-  border-top: var(--ag-data-line) dashed var(--ag-data-dim);
-  margin: 0;
-}
-.ag-guide--v { border-top: 0; border-left: var(--ag-data-line) dashed var(--ag-data-dim); align-self: stretch; }
 
 /* ---------- Info list (AGData.hud) ----------
    Every small readout of a page in one list, tucked into the bottom-right corner. Folded it is one line

@@ -196,15 +196,6 @@ html body.tool-ui:not(#_) :is(#controls, #ui, #isoPanel) :is(.motion-group-body,
   gap: 14px;
   padding: 2px var(--ui-pad) var(--ui-pad);
 }
-/* A sub-heading inside a section. */
-html body.tool-ui:not(#_) :is(#controls, #ui, #isoPanel) .tool-subhead {
-  margin: 6px 0 -4px;
-  color: var(--ui-faint);
-  font-family: var(--ui-text);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
 
 /* ---------- Text: labels, hints ---------- */
 html body.tool-ui:not(#_) :is(#controls, #ui, #isoPanel) :is(label, .control-label, legend) {
@@ -217,7 +208,7 @@ html body.tool-ui:not(#_) :is(#controls, #ui, #isoPanel) :is(label, .control-lab
   letter-spacing: 0;
   text-transform: none;
 }
-html body.tool-ui:not(#_) :is(#controls, #ui, #isoPanel) :is(p, .muted, .motion-muted, .motion-meter, .app-description, .tool-hint) {
+html body.tool-ui:not(#_) :is(#controls, #ui, #isoPanel) :is(p, .muted, .motion-meter, .app-description, .tool-hint) {
   margin: 0;
   color: var(--ui-faint);
   font-family: var(--ui-text);
@@ -255,11 +246,6 @@ html body.tool-ui:not(#_) :is(#controls, #ui) .field > label:first-child {
 html body.tool-ui:not(#_) :is(#controls, #ui) .field--inline {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
   align-items: center;
-  gap: 12px;
-}
-html body.tool-ui:not(#_) :is(#controls, #ui) .field-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   gap: 12px;
 }
 /* Old row markup: label | slider | value  ->  label + value above the slider. */

@@ -3,7 +3,6 @@
   --paper: #ffffff;
   --ink: #000000;
   --rule: #000000;
-  --gap: 14px;
   /* Height of the black menu bar (css/nav.css). */
   --iso-nav: 72px;
   /* Same two faces as the rest of the site (css/tool.css): monospace for text, Doto for buttons/titles. */
@@ -114,12 +113,6 @@ input[type="range"] {
   padding: 10px 16px;
   border-bottom: 1px solid var(--rule);
   background: var(--paper);
-}
-
-.panel-title {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
 }
 
 /* Hide / show settings (scripts/settingsToggle.js), in the colours of this app. */
@@ -252,13 +245,6 @@ h1 {
   font-size: 20px;
   font-weight: 400;
   line-height: 1.1;
-}
-
-.eyebrow {
-  margin-bottom: 0;
-  font-size: 11px;
-  line-height: 1;
-  text-transform: uppercase;
 }
 
 .control-group {
