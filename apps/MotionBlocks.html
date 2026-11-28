@@ -1661,11 +1661,6 @@ function updateGuide(){
   if(!blocks.size){
     guide.show({
       title: 'Draw some blocks to start',
-      text: 'drag over the canvas, or let it surprise you',
-      actions: [
-        {label: 'Load example', primary: true, onClick: loadExample},
-        {label: 'Randomize', onClick: randomizeMotion},
-      ],
       pulse: drawToolBtn,
     });
   } else if(!hasPlayed && state !== 'playing' && !guide.done){

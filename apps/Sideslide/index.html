@@ -1057,7 +1057,13 @@ const fileIn = $('#file');
 const openPicker = () => fileIn.click();
 $('#bImport').onclick = openPicker;
 fileIn.onchange = () => { loadFile(fileIn.files[0]); fileIn.value = ''; };
-const loadSample = () => { srcName = 'sample'; setSource(makeSample()); };
+// The sample is a photo (images/sampleimages); the generated one is only a fallback when it cannot load.
+const loadSample = () => {
+  const im = new Image();
+  im.onload = () => { srcName = 'sample'; setSource(im); };
+  im.onerror = () => { srcName = 'sample'; setSource(makeSample()); };
+  im.src = '../../images/sampleimages/sideslide-tree.jpg';
+};
 $('#bSample').onclick = loadSample;
 $('#bPlay').onclick = () => setPlaying(!playing);
 $('#bClear').onclick = clearCanvas;

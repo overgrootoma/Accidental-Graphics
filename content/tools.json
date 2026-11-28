@@ -1,21 +1,31 @@
 {
   "tools": [
     {
-      "name": "Isolation",
-      "link": "apps/Isolation/index.html",
+      "name": "Sideslide",
+      "link": "apps/Sideslide/index.html",
       "year": "2026",
-      "cover": "images/covers/isolation.mp4",
-      "description": "Draw grid compositions with images and lines.",
+      "cover": "images/covers/sideslide.mp4",
+      "description": "Slice a strip of an image and let the slices swing and paint.",
       "archived": false,
       "in_menu": true,
       "hidden": false
     },
     {
-      "name": "Color Range",
-      "link": "apps/ColorRangeLab.html",
-      "year": "2025",
-      "cover": "images/covers/colorrange.mp4",
-      "description": "Pull color bands out of images and paint with them.",
+      "name": "MotionBlocks",
+      "link": "apps/MotionBlocks.html",
+      "year": "2026",
+      "cover": "images/covers/motionblocks.mp4",
+      "description": "Draw with colour blocks and set the drawing in motion.",
+      "archived": false,
+      "in_menu": true,
+      "hidden": false
+    },
+    {
+      "name": "Isolation",
+      "link": "apps/Isolation/index.html",
+      "year": "2026",
+      "cover": "images/covers/isolation.mp4",
+      "description": "Draw grid compositions with images and lines.",
       "archived": false,
       "in_menu": true,
       "hidden": false
@@ -31,11 +41,11 @@
       "hidden": false
     },
     {
-      "name": "Swing",
-      "link": "apps/Swing.html",
+      "name": "Color Range",
+      "link": "apps/ColorRangeLab.html",
       "year": "2025",
-      "cover": "images/covers/swing.mp4",
-      "description": "Paint with a brush that swings on a rope behind your cursor.",
+      "cover": "images/covers/colorrange.mp4",
+      "description": "Pull color bands out of images and paint with them.",
       "archived": false,
       "in_menu": true,
       "hidden": false
@@ -51,23 +61,13 @@
       "hidden": false
     },
     {
-      "name": "MotionBlocks",
-      "link": "apps/MotionBlocks.html",
-      "year": "2026",
-      "cover": "images/covers/motionblocks.mp4",
-      "description": "Draw with colour blocks and set the drawing in motion.",
+      "name": "Swing",
+      "link": "apps/Swing.html",
+      "year": "2025",
+      "cover": "images/covers/swing.mp4",
+      "description": "Paint with a brush that swings on a rope behind your cursor.",
       "archived": false,
-      "in_menu": false,
-      "hidden": false
-    },
-    {
-      "name": "Sideslide",
-      "link": "apps/Sideslide/index.html",
-      "year": "2026",
-      "cover": "images/covers/sideslide.mp4",
-      "description": "Slice a strip of an image and let the slices swing and paint.",
-      "archived": false,
-      "in_menu": false,
+      "in_menu": true,
       "hidden": false
     },
     {
@@ -77,7 +77,7 @@
       "cover": "images/covers/photogrid.mp4",
       "description": "Warp a photo into an animated grid.",
       "archived": false,
-      "in_menu": false,
+      "in_menu": true,
       "hidden": false
     },
     {
