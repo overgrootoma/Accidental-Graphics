@@ -15,7 +15,7 @@
       "link": "apps/MotionBlocks.html",
       "year": "2026",
       "cover": "images/covers/motionblocks.mp4",
-      "description": "Draw with colour blocks and set the drawing in motion.",
+      "description": "Draw with colour blocks or import an image, and set it in motion.",
       "archived": false,
       "in_menu": true,
       "hidden": false

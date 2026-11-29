@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Pixelportinator · Accidental Graphics</title>
-  <meta name="description" content="Draw with solid colour blocks, draw a motion path, and animate the drawing along it.">
+  <meta name="description" content="Draw with solid colour blocks or import an image, draw a motion path, and animate the blocks along it.">
   <link rel="stylesheet" href="../css/style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -151,7 +151,7 @@
           <h1 class="tool-title">Pixelportinator</h1>
           <span data-settings-toggle-slot></span>
         </div>
-        <p class="tool-lede">Draw with solid colour blocks, then press Play and the drawing moves. Draw your own motion path with Path, or press Randomize for a surprise.</p>
+        <p class="tool-lede">Draw with solid colour blocks or import an image (it turns into blocks), then press Play and the drawing moves. Draw your own motion path with Path, or press Randomize for a surprise.</p>
         <div class="mode-buttons tool-modes" role="group" aria-label="Tools">
           <button type="button" data-tool="draw" title="Draw blocks (B)">Draw</button>
           <button type="button" data-tool="path" title="Draw a motion path (P)">Path</button>
@@ -162,6 +162,10 @@
           <button id="stopBtn" type="button" title="Back to the drawing (Esc)">Stop</button>
           <button id="randomBtn" type="button" title="New random motion for your drawing (R)">Randomize</button>
           <button id="resetBtn" type="button" title="Clear the drawing and path, and restore every setting (undo with Cmd+Z)">Reset</button>
+          <label class="file-button is-wide" id="importLabel" title="Turn an image into blocks (or drop one on the canvas)">
+            Import image
+            <input type="file" id="imageInput" accept="image/*">
+          </label>
           <button id="exportBtn" type="button" class="is-primary is-wide">Export</button>
         </div>
       </header>
@@ -232,7 +236,7 @@ const PALETTES = {
 
 const DEFAULTS = {
   tool: 'draw', brushSize: 2, grid: 16, colorMode: 'single', palette: 'field', color: '#8f93d8',
-  showGrid: true, text: 'CM2',
+  showGrid: true, text: 'CM2', imageColors: 'image',
   mode: 'path', pathShape: 'figure8', anchor: 'center', formation: 1, rotate: false, pingpong: true,
   loop: 4, speed: 1, amount: 0.6, stagger: 0.3, staggerBy: 'x', easing: 'smooth', steps: 8, snap: true,
   blockSize: 1, blockStyle: 'fill', outlineColor: '#ffffff', trail: 0, echoes: 10, echoGap: 0.006,
@@ -312,6 +316,7 @@ function rebuildList(){
   const colors = [...new Set([...list].sort((a, b) => a.order - b.order).map(b => b.color))];
   const byOrder = [...list].sort((a, b) => a.order - b.order);
   byOrder.forEach((b, i) => { b.orderRank = n > 1 ? i / (n - 1) : 0; });
+  const colorIndex = new Map(colors.map((c, i) => [c, i]));   // an image can bring thousands of colours
   for(const b of list){
     const rand = hash3(b.c, b.r, 11);
     const ox = b.hx - info.cx, oy = b.hy - info.cy, len = Math.hypot(ox, oy);
@@ -326,7 +331,7 @@ function rebuildList(){
       y: maxY > minY ? (b.hy - minY) / (maxY - minY) : 0,
       distance: len / info.maxDist,
       order: b.orderRank,
-      color: colors.length > 1 ? colors.indexOf(b.color) / (colors.length - 1) : 0,
+      color: colors.length > 1 ? colorIndex.get(b.color) / (colors.length - 1) : 0,
       random: rand,
     };
   }
@@ -351,6 +356,7 @@ function undo(){
   if(!h) return;
   if(linkedColor) unlinkColor();
   blocks = h.blocks;
+  imageFresh = false;
   customPath = h.customPath;
   if(h.settings) restoreSettings(h.settings);
   setParam('pathShape', h.pathShape);
@@ -764,6 +770,7 @@ overlay.addEventListener('pointerdown', e => {
   if(state === 'paused') setState('stopped');
   guide.hide();
   pushHistory();
+  imageFresh = false;
   if(P.tool === 'path'){
     livePath = [p];
     return;
@@ -821,6 +828,7 @@ function placeText(text){
   text = (text || '').trim();
   if(!text) return;
   pushHistory();
+  imageFresh = false;
   const cols = Math.floor(W / P.grid), rows = Math.floor(H / P.grid);
   const off = document.createElement('canvas');
   off.width = cols; off.height = rows;
@@ -859,6 +867,104 @@ function placeText(text){
   markDirty();
 }
 
+// ---------- image input: every grid cell becomes one block with the image's colour there ----------
+let sourceImage = null;   // the last imported image
+let imageFresh = false;   // true until you draw over it: Block Size, colours and canvas size then re-cut it
+
+const hexByte = v => v.toString(16).padStart(2, '0');
+
+function hexToRgb(hex){
+  const n = parseInt(hex.slice(1), 16);
+  return [n >> 16 & 255, n >> 8 & 255, n & 255];
+}
+
+function rasteriseImage(img){
+  const cols = Math.floor(W / P.grid), rows = Math.floor(H / P.grid);
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  if(!cols || !rows || !iw || !ih) return;
+  const k = Math.min(cols / iw, rows / ih);   // fit the whole image, centred
+  const dw = Math.max(1, Math.round(iw * k)), dh = Math.max(1, Math.round(ih * k));
+  const ox = Math.floor((cols - dw) / 2), oy = Math.floor((rows - dh) / 2);
+  // shrink in halves first, so a large photo averages instead of skipping pixels
+  let src = img, sw = iw, sh = ih;
+  while(sw > dw * 2 && sh > dh * 2){
+    const half = document.createElement('canvas');
+    half.width = sw = Math.ceil(sw / 2); half.height = sh = Math.ceil(sh / 2);
+    const hc = half.getContext('2d');
+    hc.imageSmoothingQuality = 'high';
+    hc.drawImage(src, 0, 0, sw, sh);
+    src = half;
+  }
+  const off = document.createElement('canvas');
+  off.width = dw; off.height = dh;
+  const ctx = off.getContext('2d', {willReadFrequently: true});
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(src, 0, 0, dw, dh);
+  const data = ctx.getImageData(0, 0, dw, dh).data;
+  const pal = P.imageColors === 'palette' ? paletteColors().map(c => [c, ...hexToRgb(c)]) : null;
+  const q = v => Math.min(255, Math.round(v / 17) * 17);   // 16 steps per channel: fewer colours, same look
+  for(let y = 0; y < dh; y++){
+    for(let x = 0; x < dw; x++){
+      const i = (y * dw + x) * 4;
+      if(data[i + 3] < 128) continue;              // transparent pixels stay empty
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      let color;
+      if(pal){
+        let best = Infinity;
+        for(const [hex, pr, pg, pb] of pal){
+          const d = (r - pr) ** 2 + (g - pg) ** 2 + (b - pb) ** 2;
+          if(d < best){ best = d; color = hex; }
+        }
+      } else {
+        color = `#${hexByte(q(r))}${hexByte(q(g))}${hexByte(q(b))}`;
+      }
+      const c = ox + x, rr = oy + y;
+      blocks.set(key(c, rr), {c, r: rr, color, order: orderSeed++});
+    }
+  }
+}
+
+function placeImage(img){
+  if(recording) return;
+  setPicking(false);
+  if(linkedColor) unlinkColor();
+  pushHistory();
+  blocks = new Map();
+  sourceImage = img;
+  imageFresh = true;
+  rasteriseImage(img);
+  setState('stopped');
+  markDirty();
+  updateGuide();
+}
+
+// Block Size, image colours, palette or canvas size changed: cut the untouched image again
+function recutImage(){
+  if(!imageFresh || !sourceImage) return;
+  blocks = new Map();
+  rasteriseImage(sourceImage);
+  listDirty = true;
+  refreshDrawingColors();
+}
+
+function loadImageFile(file){
+  if(!file || !/^image\//.test(file.type)){
+    exportStatus().textContent = 'That is not an image. Try a JPG, PNG, GIF or WebP.';
+    return;
+  }
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => { placeImage(img); URL.revokeObjectURL(url); };
+  img.onerror = () => { exportStatus().textContent = `Could not read ${file.name}.`; URL.revokeObjectURL(url); };
+  img.src = url;
+}
+
+function loadSampleImage(){
+  const img = new Image();
+  img.onload = () => placeImage(img);
+  img.src = '../images/sampleimages/sample07.jpg';
+}
+
 function restoreSettings(settings){
   Object.assign(P, settings);
   listDirty = true;
@@ -875,6 +981,7 @@ function resetAll(){
   if(linkedColor) unlinkColor();
   pushHistory(true);
   blocks = new Map();
+  imageFresh = false;
   customPath = null;
   orderSeed = strokeCount = blockCount = 0;
   restoreSettings({...DEFAULTS});
@@ -961,6 +1068,7 @@ function randomizeMotion(){
 function clearDrawing(){
   pushHistory();
   blocks = new Map();
+  imageFresh = false;
   setState('stopped');
   markDirty();
 }
@@ -988,6 +1096,7 @@ const SCHEMA = [
     {k: 'brushSize', label: 'Brush', type: 'range', min: 1, max: 12, step: 1},
     {k: 'grid', label: 'Block Size', type: 'range', min: 4, max: 64, step: 1},
     {k: 'text', label: 'Text', type: 'text', button: 'Place'},
+    {k: 'imageColors', label: 'Image Colours', type: 'select', options: [['image', 'From the image'], ['palette', 'Nearest palette colour']]},
     {type: 'buttons', buttons: [['undoBtn', 'Undo'], ['clearDrawingBtn', 'Clear Drawing']]},
     {type: 'buttons', buttons: [['exampleBtn', 'Load Example'], ['clearTrailsBtn', 'Clear Trails']]},
     {k: 'showGrid', label: 'Show grid', type: 'check'},
@@ -1444,8 +1553,15 @@ function setParam(k, v){
     case 'grid':
       listDirty = true;
       rebuildGridCache();
+      recutImage();
+      break;
+    case 'imageColors':
+      recutImage();
       break;
     case 'palette':
+      if(P.imageColors === 'palette') recutImage();
+      renderColorRows();
+      break;
     case 'color':
       renderColorRows();
       break;
@@ -1489,6 +1605,7 @@ function setCanvasSize(nw, nh){
     controlEls.pathShape?.set('figure8');
   }
   rebuildGridCache();
+  recutImage();
   fitCanvasToStage();
   if(state === 'playing') trailCtx.clearRect(0, 0, W, H);
   else renderStill();
@@ -1651,17 +1768,23 @@ function updateHud(){
 }
 
 // ---------- first-run guide (scripts/guide.js) ----------
-// Empty canvas: "draw some blocks", Draw pulses. With a drawing: "press Play", Play pulses.
+// Empty canvas: "draw or import an image", Import pulses. With a drawing: "press Play", Play pulses.
 // Once something has played the guidance is done.
 let hasPlayed = false;
 const guide = AGGuide.create({id: 'motionblocks', stage});
-const drawToolBtn = toolButtons.find(b => b.dataset.tool === 'draw');
+const imageInput = document.getElementById('imageInput');
+const importLabel = document.getElementById('importLabel');
 function updateGuide(){
   if(stroke || livePath.length) return;
   if(!blocks.size){
     guide.show({
       title: 'Draw some blocks to start',
-      pulse: drawToolBtn,
+      text: 'or import an image and it turns into blocks',
+      actions: [
+        {label: 'Import image', primary: true, onClick: () => imageInput.click()},
+        {label: 'Sample image', onClick: loadSampleImage},
+      ],
+      pulse: importLabel,
     });
   } else if(!hasPlayed && state !== 'playing' && !guide.done){
     guide.show({
@@ -1686,6 +1809,15 @@ stopBtn.addEventListener('click', () => setState('stopped'));
 resetBtn.addEventListener('click', resetAll);
 randomBtn.addEventListener('click', randomizeMotion);
 exportBtn.addEventListener('click', exportSelected);
+imageInput.addEventListener('change', () => { loadImageFile(imageInput.files[0]); imageInput.value = ''; });
+// drop an image anywhere on the page
+addEventListener('dragover', e => { if(e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
+addEventListener('drop', e => {
+  const file = [...(e.dataTransfer?.files || [])].find(f => /^image\//.test(f.type));
+  if(!file) return;
+  e.preventDefault();
+  loadImageFile(file);
+});
 document.getElementById('undoBtn').addEventListener('click', undo);
 document.getElementById('clearDrawingBtn').addEventListener('click', clearDrawing);
 document.getElementById('exampleBtn').addEventListener('click', loadExample);
