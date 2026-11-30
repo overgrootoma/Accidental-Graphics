@@ -53,6 +53,8 @@
       letter-spacing: 0;
       color: var(--ui-fg);
     }
+    /* header buttons in groups: source, playback, export */
+    html body.tool-ui:not(#_) #controls .tool-actions > .ss-group { margin-top: 8px; }
     .ss-stage :is(label, p, span, input, select) { font-family: var(--ui-text); font-weight: 400; letter-spacing: 0; text-transform: none; }
     .ss-views {
       display: flex;
@@ -225,12 +227,11 @@
         <p class="tool-lede">Pick a thin strip of an image. Slidinator cuts it into slices and lets every slice swing sideways, painting as it goes. Try a preset, then make it your own.</p>
         <div class="tool-actions">
           <button type="button" id="bImport">Import image</button>
-          <button type="button" id="bSample">Sample image</button>
-          <button type="button" id="bPlay" title="Play / pause (Space)">Pause</button>
-          <button type="button" id="bClear" title="Clear canvas (C)">Clear</button>
           <button type="button" id="bRandom" title="Randomize (R)">Randomize</button>
-          <button type="button" id="bRec">Record</button>
-          <button type="button" id="bLoop" title="Export one seamless loop as video">Export loop</button>
+          <button type="button" id="bPlay" class="ss-group" title="Play / pause (Space)">Pause</button>
+          <button type="button" id="bClear" class="ss-group" title="Clear canvas (C)">Clear</button>
+          <button type="button" id="bRec" class="ss-group">Record</button>
+          <button type="button" id="bLoop" class="ss-group" title="Export one seamless loop as video">Export loop</button>
           <button type="button" id="bPng" class="is-primary is-wide" title="Export PNG (S)">Export PNG</button>
         </div>
         <input type="file" id="file" accept="image/*" hidden>
@@ -1177,7 +1178,6 @@ const loadSample = () => {
   im.onerror = () => { srcName = 'sample'; setSource(makeSample()); };
   im.src = '../../images/sampleimages/sideslide-tree.jpg';
 };
-$('#bSample').onclick = loadSample;
 $('#bPlay').onclick = () => setPlaying(!playing);
 $('#bClear').onclick = clearCanvas;
 $('#bRandom').onclick = randomize;
