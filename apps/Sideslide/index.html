@@ -22,6 +22,7 @@
   <script defer src="../../scripts/settingsToggle.js" data-panel="#controls"></script>
   <script src="../../scripts/savedSettings.js"></script>
   <script src="../../scripts/guide.js"></script>
+  <script src="../Isolation/encoders.js"></script>
   <style>
     /* ---------- Layout (same as Color Range) ---------- */
     @media (min-width: 901px) {
@@ -229,6 +230,7 @@
           <button type="button" id="bClear" title="Clear canvas (C)">Clear</button>
           <button type="button" id="bRandom" title="Randomize (R)">Randomize</button>
           <button type="button" id="bRec">Record</button>
+          <button type="button" id="bLoop" title="Export one seamless loop as video">Export loop</button>
           <button type="button" id="bPng" class="is-primary is-wide" title="Export PNG (S)">Export PNG</button>
         </div>
         <input type="file" id="file" accept="image/*" hidden>
@@ -276,7 +278,8 @@
       <details class="motion-group">
         <summary>Export</summary>
         <div class="motion-group-body" id="cExport">
-          <p class="tool-hint">Export PNG saves the current picture. Record films the canvas (press it again to stop). Record timeline pass clears the canvas, plays the timeline once from 0 and stops by itself. A project file keeps every setting and keyframe, not the image.</p>
+          <p class="tool-hint">Export loop renders exactly one loop of the timeline as video (in ping-pong: once there and back). It first plays a full loop unseen, so the video never starts on an empty canvas and repeats without a jump. Export PNG saves the current picture. Record films the canvas (press it again to stop). A project file keeps every setting and keyframe, not the image.</p>
+          <div class="ss-fields" id="cLoop"></div>
           <p class="tool-hint">Keys: Space play / pause · C clear · R randomize · S save PNG · V output / source · 1–6 presets · Home timeline to start · Delete removes the selected keyframe. Drop or paste (Cmd+V) an image anywhere.</p>
         </div>
       </details>
@@ -341,6 +344,8 @@ const DEFAULTS = {
   fade:0, smear:4, stretch:1, alpha:1, blend:'source-over', mirror:'none', crisp:false, bg:'#000000',
   // canvas
   size:'fit',
+  // export
+  lockLoop:true,
 };
 const P = {...DEFAULTS};
 
@@ -381,6 +386,9 @@ const SCHEMA = {
     {k:'mirror', l:'Mirror', type:'select', opts:[['none','None'],['x','Horizontal'],['y','Vertical'],['xy','Quad']]},
     {k:'crisp', l:'Pixel crisp (no smoothing)', type:'check'},
     {k:'bg', l:'Background', type:'color'},
+  ],
+  cLoop: [
+    {k:'lockLoop', l:'Lock motion to the loop (seamless)', type:'check'},
   ],
   cCanvas: [
     {k:'size', l:'Canvas size', type:'select', opts:[['fit','Fit screen'],['source','Source image'],['1080x1080','1080 × 1080'],['1920x1080','1920 × 1080'],['1080x1920','1080 × 1920'],['1080x1350','1080 × 1350'],['2160x2160','2160 × 2160'],['3840x2160','3840 × 2160']], resize:true},
@@ -704,9 +712,11 @@ function mulberry32(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = M
 let seed = 7;
 const HASH = new Float32Array(512);
 (() => { const r = mulberry32(99); for (let i = 0; i < 512; i++) HASH[i] = r() * 2 - 1; })();
-function noise1(x){
+function noise1(x, per){
   const i = Math.floor(x), f = x - i, u = f*f*(3 - 2*f);
-  return HASH[i & 511] * (1 - u) + HASH[(i + 1) & 511] * u;
+  // per > 0: repeat every per units, so a locked loop ends where it starts
+  const a = per ? ((i % per) + per) % per : i, b = per ? (a + 1) % per : i + 1;
+  return HASH[a & 511] * (1 - u) + HASH[b & 511] * u;
 }
 
 /* ---------- slices ---------- */
@@ -729,13 +739,18 @@ function buildSegments(){
 
 /* ---------- waves ---------- */
 const TAU = Math.PI * 2;
-function wave(p, s){
+// cyc: whole cycles this slice makes per loop when the motion is locked (0 = free running)
+function wave(p, s, cyc){
   switch (P.wave){
     case 'triangle': return (2 / Math.PI) * Math.asin(Math.sin(p));
     case 'square': return Math.tanh(5 * Math.sin(p));
     case 'saw': { const q = p / TAU; return (q - Math.floor(q)) * 2 - 1; }
     case 'bounce': return Math.abs(Math.sin(p)) * 2 - 1;
-    case 'noise': return Math.max(-1, Math.min(1, noise1(p / TAU * 1.7 + s.r3) * 1.6));
+    case 'noise': {
+      if (!cyc) return Math.max(-1, Math.min(1, noise1(p / TAU * 1.7 + s.r3) * 1.6));
+      const c = Math.abs(cyc), per = Math.max(1, Math.round(1.7 * c));
+      return Math.max(-1, Math.min(1, noise1(p / TAU * per / c + s.r3, per) * 1.6));
+    }
     case 'spring': { const q = (p / TAU) % 1; const qq = q < 0 ? q + 1 : q; return Math.cos(qq * TAU * 3) * Math.exp(-qq * 4) * 1.1 - .05; }
     default: return Math.sin(p);
   }
@@ -827,12 +842,21 @@ function clearCanvas(){
   ctx.fillStyle = P.bg; ctx.fillRect(0, 0, out.width, out.height);
 }
 
+/* ---------- loop lock ---------- */
+// With lockLoop every periodic motion makes a whole number of cycles per timeline loop,
+// so the picture after one loop matches the start and an exported loop repeats without a jump.
+const lockD = () => P.lockLoop ? tlDuration() : 0;
+function lockHz(hz, D){
+  if (!D || !hz) return hz;
+  return (Math.round(hz * D) || Math.sign(hz)) / D;
+}
+
 /* ---------- strip geometry ---------- */
 let t = 0;
 function stripRect(time){
   const iw = src.width, ih = src.height;
   let cx = P.stripX;
-  if (P.scan > 0) cx += Math.sin(time * P.scan * TAU * .25) * P.scanRange;
+  if (P.scan > 0) cx += Math.sin(time * lockHz(P.scan * .25, lockD()) * TAU) * P.scanRange;
   const sw = Math.max(1, P.stripW * iw);
   const sx = Math.max(0, Math.min(iw - sw, cx * iw - sw / 2));
   const sy0 = Math.max(0, Math.min(1, P.top)) * ih;
@@ -849,19 +873,22 @@ function drawAt(time){
   const dw = Math.max(1, sw * scale * P.stretch);
   const n = segs.length;
   const tq = P.steps > 0 ? Math.floor(time * P.steps) / P.steps : time;
+  const D = lockD();
   const mx = P.mirror === 'x' || P.mirror === 'xy', my = P.mirror === 'y' || P.mirror === 'xy';
 
   for (let i = 0; i < n; i++){
     const s = segs[i];
-    const spd = P.speed * (1 + P.speedVar * (s.r1 * 2 - 1));
+    const spd = lockHz(P.speed * (1 + P.speedVar * (s.r1 * 2 - 1)), D);
+    const cyc = D ? spd * D : 0;
     const ph = tq * TAU * spd + (i / n) * P.spread * TAU + s.r2 * P.chaos * TAU;
-    const v = wave(ph, s);
+    const v = wave(ph, s, cyc);
     const srcY = sy0 + s.f0 * sh, srcH = Math.max(.5, (s.f1 - s.f0) * sh);
     let dy = s.f0 * H, dh = (s.f1 - s.f0) * H;
     if (P.gap > 0){ const g = dh * P.gap; dy += g / 2; dh -= g; }
     if (dh < .3) continue;
     const x = P.center * W + v * P.amp * W / 2 - dw / 2;
-    const y = dy + (P.bob ? Math.sin(ph * 1.37 + s.r4 * TAU) * P.bob * H * .08 : 0);
+    const bobK = cyc ? (Math.round(1.37 * cyc) || Math.sign(cyc)) / cyc : 1.37;
+    const y = dy + (P.bob ? Math.sin(ph * bobK + s.r4 * TAU) * P.bob * H * .08 : 0);
 
     ctx.drawImage(src, sx, srcY, sw, srcH, x, y, dw, dh);
     if (mx){ ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1); ctx.drawImage(src, sx, srcY, sw, srcH, x, y, dw, dh); ctx.restore(); }
@@ -969,7 +996,7 @@ function frame(now){
     applyKeys();
     step(dt);
     if (P.scan > 0) drawSourceViews();
-    if (passRec && TL.clock >= tlDuration()){ passRec = false; if (rec) rec.stop(); }
+    if (passEnd && TL.clock >= passEnd){ passEnd = 0; if (rec) rec.stop(); }
     hud.frame(now);
   }
   updatePlayhead();
@@ -1013,15 +1040,10 @@ function randomize(){
 }
 
 /* recording */
-let rec = null, recChunks = [], recStart = 0, recTimer = 0, passRec = false;
-function recordPass(){
-  if (rec || !src) return;
-  toStart(); clearCanvas(); setPlaying(true);
-  toggleRec();
-  if (rec) passRec = true;
-}
+let rec = null, recChunks = [], recStart = 0, recTimer = 0, passEnd = 0;
 function toggleRec(){
-  if (rec){ passRec = false; rec.stop(); return; }
+  if (loopJob) return;
+  if (rec){ passEnd = 0; rec.stop(); return; }
   if (!src || !out.captureStream || !window.MediaRecorder){ alert('Recording is not supported in this browser.'); return; }
   const types = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
   const mime = types.find(m => MediaRecorder.isTypeSupported(m)) || '';
@@ -1042,6 +1064,97 @@ function toggleRec(){
     const s = (performance.now() - recStart) / 1000 | 0;
     hud.set('Rec', `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`, '');
   }, 250);
+}
+
+/* export loop: one timeline loop, rendered frame by frame after an unseen warm-up loop */
+const LOOP_FPS = 60;
+let loopJob = null;
+const nextTask = () => new Promise(r => setTimeout(r, 0));
+function loopStatus(text){
+  $('#bLoop').textContent = text;
+  hud.set('Rec', text === 'Export loop' ? null : text, '');
+}
+function mp4Config(w, h, fps){
+  return {
+    codec: window.IsolationEncoders.avcCodecFor(w, h, fps) || 'avc1.640033',
+    width: w, height: h, framerate: fps,
+    bitrate: Math.min(80e6, Math.round(w * h * fps * .2)),
+    latencyMode: 'realtime', // no B-frames: chunks come out in display order for the muxer
+    avc: {format: 'avc'},
+  };
+}
+async function exportLoop(){
+  if (loopJob){ loopJob.cancel = true; return; }
+  if (!src || rec) return;
+  const D = tlDuration();
+  const N = Math.max(1, Math.round(D * LOOP_FPS)), dt = D / N;
+  // Warm-up: at least one full loop. With a low fade, old paint needs longer to die out.
+  const a = P.fade > 0 ? Math.min(1, P.fade * P.fade * .35 * (dt * 60)) : 0;
+  const settle = a > 0 && a < 1 ? Math.log(1 / 512) / Math.log(1 - a) : 0;
+  const warm = Math.min(4, Math.max(!a && P.alpha < 1 ? 2 : 1, Math.ceil(settle / N)));
+
+  const W = Math.max(2, out.width & ~1), H = Math.max(2, out.height & ~1);
+  let config = null;
+  if (typeof VideoEncoder === 'function' && window.IsolationEncoders){
+    try { const c = mp4Config(W, H, LOOP_FPS); if ((await VideoEncoder.isConfigSupported(c)).supported) config = c; } catch {}
+  }
+
+  const job = loopJob = {cancel: false};
+  const wasPlaying = playing;
+  setPlaying(false);
+  $('#bLoop').classList.add('is-active');
+  const tick = () => { TL.clock += dt; TL.u = tlU(); applyKeys(); step(dt); };
+  let encoder = null;
+  try {
+    toStart(); clearCanvas();
+    let t0 = performance.now();
+    for (let i = 0; i < warm * N; i++){
+      tick();
+      if (performance.now() - t0 > 40){
+        loopStatus(`Warm-up ${Math.round(i / (warm * N) * 100)}%`); updatePlayhead();
+        await nextTask(); t0 = performance.now();
+        if (job.cancel) return;
+      }
+    }
+    if (!config){
+      // No WebCodecs: film the next loop in real time.
+      loopJob = null; setPlaying(true); toggleRec();
+      if (rec) passEnd = TL.clock + D;
+      return;
+    }
+    const muxer = window.IsolationEncoders.createMp4Muxer({width: W, height: H, fps: LOOP_FPS});
+    let encErr = null;
+    encoder = new VideoEncoder({output: (chunk, meta) => muxer.addChunk(chunk, meta), error: e => { encErr = e; }});
+    encoder.configure(config);
+    const fc = document.createElement('canvas'); fc.width = W; fc.height = H;
+    const fctx = fc.getContext('2d', {alpha: false});
+    t0 = performance.now();
+    for (let i = 0; i < N; i++){
+      tick();
+      fctx.drawImage(out, 0, 0);
+      const vf = new VideoFrame(fc, {timestamp: Math.round(i * 1e6 / LOOP_FPS), duration: Math.round(1e6 / LOOP_FPS)});
+      encoder.encode(vf, {keyFrame: i % (LOOP_FPS * 2) === 0});
+      vf.close();
+      if (encErr) throw encErr;
+      while (encoder.encodeQueueSize > 4) await new Promise(r => setTimeout(r, 4));
+      if (performance.now() - t0 > 40){
+        loopStatus(`Rendering ${Math.round(i / N * 100)}%`); updatePlayhead();
+        await nextTask(); t0 = performance.now();
+        if (job.cancel) return;
+      }
+    }
+    loopStatus('Saving…');
+    await encoder.flush();
+    if (encErr) throw encErr;
+    download(muxer.finish(), `${srcName}-sideslide-loop-${stamp()}.mp4`);
+  } catch (e){
+    alert('Export failed: ' + (e && e.message || e));
+  } finally {
+    if (encoder && encoder.state !== 'closed') encoder.close();
+    loopJob = null;
+    $('#bLoop').classList.remove('is-active'); loopStatus('Export loop');
+    if (!rec) setPlaying(wasPlaying);
+  }
 }
 
 function setView(v){
@@ -1070,13 +1183,14 @@ $('#bClear').onclick = clearCanvas;
 $('#bRandom').onclick = randomize;
 $('#bPng').onclick = exportPNG;
 $('#bRec').onclick = toggleRec;
+$('#bLoop').onclick = exportLoop;
 $('#bSeed').onclick = () => { seed = (Math.random() * 1e9) | 0; buildSegments(); };
 $('#tOut').onclick = () => setView('out');
 $('#tSrc').onclick = () => setView('src');
 
 const exp = $('#cExport');
 const expRow = document.createElement('div'); expRow.className = 'button-row';
-[['Record timeline pass', recordPass], ['Save project', saveProject], ['Load project', () => $('#projFile').click()]].forEach(([l, fn], i) => {
+[['Export loop', exportLoop], ['Save project', saveProject], ['Load project', () => $('#projFile').click()]].forEach(([l, fn], i) => {
   const b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.onclick = fn;
   (i ? expRow : exp).append(b);
 });
