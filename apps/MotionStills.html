@@ -163,31 +163,8 @@
       white-space: nowrap;
     }
 
-    /* Shapes: a collapsible part inside Brush. */
-    html body.tool-ui:not(#_) #controls details.motion-sub { border-top: 1px solid var(--ui-line); margin: 4px 0 0; }
-    html body.tool-ui:not(#_) #controls details.motion-sub > summary {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      min-height: 40px;
-      color: var(--ui-fg);
-      font-family: var(--ui-display);
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      list-style: none;
-      cursor: pointer;
-    }
-    html body.tool-ui:not(#_) #controls details.motion-sub > summary::-webkit-details-marker { display: none; }
-    html body.tool-ui:not(#_) #controls details.motion-sub > summary::after {
-      content: "+";
-      font-family: var(--ui-text);
-      font-weight: 400;
-      opacity: .7;
-    }
-    html body.tool-ui:not(#_) #controls details.motion-sub[open] > summary::after { content: "\2212"; }
-    html body.tool-ui:not(#_) #controls .motion-sub__body { display: grid; gap: 14px; padding: 2px 0 6px; }
+    /* Options that only matter when their checkbox (or the Custom shape) is on. */
+    html body.tool-ui:not(#_) #controls [hidden] { display: none; }
 
   </style>
 </head>
@@ -245,8 +222,13 @@
           </div>
           <div class="motion-control">
             <label for="brush">Brush size</label>
-            <input id="brush" type="range" min="1" max="420" value="50" class="slider">
+            <input id="brush" type="range" min="0" max="1000" step="1" value="247" class="slider">
             <input id="brushVal" class="motion-value-input" type="number" min="1" max="420" step="1" value="50" aria-label="Brush value">
+          </div>
+          <div class="motion-control">
+            <label for="maxBlobs">Tracked objects</label>
+            <input id="maxBlobs" type="range" min="1" max="80" value="15" class="slider">
+            <input id="countVal" class="motion-value-input" type="number" min="1" max="80" step="1" value="15" aria-label="Objects value">
           </div>
           <div class="motion-control">
             <label for="smear">Smear</label>
@@ -258,89 +240,109 @@
             <input id="fade" type="range" min="0.70" max="1" step="0.0005" value="1" class="slider">
             <input id="fadeVal" class="motion-value-input" type="number" min="0.70" max="1" step="0.0005" value="1" aria-label="Fade value">
           </div>
-          <div class="motion-control">
-            <label for="maxBlobs">Tracked objects</label>
-            <input id="maxBlobs" type="range" min="1" max="80" value="15" class="slider">
-            <input id="countVal" class="motion-value-input" type="number" min="1" max="80" step="1" value="15" aria-label="Objects value">
-          </div>
-          <div class="motion-control">
-            <label for="stampLimit">Stamps per frame</label>
-            <input id="stampLimit" type="range" min="1" max="90" value="30" class="slider">
-            <input id="stampLimitVal" class="motion-value-input" type="number" min="1" max="90" step="1" value="30" aria-label="Stamps value">
-          </div>
-          <div class="motion-control">
-            <label for="motionNoise">Texture</label>
-            <input id="motionNoise" type="range" min="0" max="1" step="0.01" value="0.1" class="slider">
-            <input id="motionNoiseVal" class="motion-value-input" type="number" min="0" max="1" step="0.01" value="0.1" aria-label="Texture value">
-          </div>
+        </div>
+      </details>
 
-          <details class="motion-sub">
-            <summary>Shapes</summary>
-            <div class="motion-sub__body">
-              <div class="field field--inline">
-                <label for="trackedShape">Brush shape</label>
-                <select id="trackedShape">
-                  <option value="square">Square</option>
-                  <option value="circle">Circle</option>
-                  <option value="diamond">Diamond</option>
-                  <option value="cross">Cross</option>
-                  <option value="star">Star</option>
-                  <option value="custom">Custom</option>
-                </select>
-              </div>
-              <div class="motion-custom-shape">
-                <div class="motion-custom-shape__top">
-                  <span>Draw your own shape</span>
-                  <button id="clearCustomShape" type="button">Clear</button>
-                </div>
-                <canvas id="customShapeCanvas" width="120" height="120" aria-label="Draw custom tracked shape"></canvas>
-              </div>
-              <label class="motion-check">
-                <input id="trackedSizeReactive" type="checkbox">
-                <span>Size follows the moving object</span>
-              </label>
-              <label class="motion-check">
-                <input id="strokeEnabled" type="checkbox">
-                <span>Outline the tracked shapes</span>
-              </label>
-              <div class="field field--inline">
-                <label for="strokeColor">Outline colour</label>
-                <input id="strokeColor" type="color" value="#ffffff">
-              </div>
-              <div class="motion-control">
-                <label for="strokeWidth">Outline width</label>
-                <input id="strokeWidth" type="range" min="0.5" max="80" step="0.5" value="6" class="slider">
-                <input id="strokeWidthVal" class="motion-value-input" type="number" min="0.5" max="80" step="0.5" value="6" aria-label="Stroke value">
-              </div>
-              <label class="motion-check">
-                <input id="trackDotEnabled" type="checkbox">
-                <span>Mark each centre with a dot</span>
-              </label>
-              <div class="field field--inline">
-                <label for="trackDotShape">Dot shape</label>
-                <select id="trackDotShape">
-                  <option value="circle">Circle</option>
-                  <option value="square">Square</option>
-                  <option value="ring">Ring</option>
-                  <option value="cross">Cross</option>
-                </select>
-              </div>
-              <div class="field field--inline">
-                <label for="trackDotColor">Dot colour</label>
-                <input id="trackDotColor" type="color" value="#ffffff">
-              </div>
-              <div class="motion-control">
-                <label for="trackDotSize">Dot size</label>
-                <input id="trackDotSize" type="range" min="1" max="80" step="1" value="10" class="slider">
-                <input id="trackDotSizeVal" class="motion-value-input" type="number" min="1" max="80" step="1" value="10" aria-label="Dot size value">
-              </div>
-              <div class="motion-control">
-                <label for="trackDotOpacity">Dot opacity</label>
-                <input id="trackDotOpacity" type="range" min="0.1" max="1" step="0.05" value="1" class="slider">
-                <input id="trackDotOpacityVal" class="motion-value-input" type="number" min="0.1" max="1" step="0.05" value="1" aria-label="Dot opacity value">
-              </div>
+      <details class="motion-group">
+        <summary>Trail</summary>
+        <div class="motion-group-body">
+          <div class="motion-control">
+            <label for="spacing">Spacing</label>
+            <input id="spacing" type="range" min="5" max="300" step="1" value="25" class="slider">
+            <input id="spacingVal" class="motion-value-input" type="number" min="5" max="300" step="1" value="25" aria-label="Spacing value">
+          </div>
+          <p class="tool-hint">Gap between stamps, in % of the brush: low is one smooth line, high is loose dots.</p>
+          <div class="motion-control">
+            <label for="speedSize">Size follows speed</label>
+            <input id="speedSize" type="range" min="-100" max="100" step="1" value="0" class="slider">
+            <input id="speedSizeVal" class="motion-value-input" type="number" min="-100" max="100" step="1" value="0" aria-label="Size follows speed value">
+          </div>
+          <p class="tool-hint">Above 0: fast movement paints bigger. Below 0: fast movement paints smaller.</p>
+          <label class="motion-check">
+            <input id="trackedSizeReactive" type="checkbox">
+            <span>Size follows the moving object</span>
+          </label>
+          <label class="motion-check">
+            <input id="rotateWithDirection" type="checkbox">
+            <span>Rotation follows direction</span>
+          </label>
+        </div>
+      </details>
+
+      <details class="motion-group">
+        <summary>Tracking</summary>
+        <div class="motion-group-body">
+          <div class="motion-control">
+            <label for="minObjectSize">Minimum object size</label>
+            <input id="minObjectSize" type="range" min="0" max="30" step="0.5" value="0" class="slider">
+            <input id="minObjectSizeVal" class="motion-value-input" type="number" min="0" max="30" step="0.5" value="0" aria-label="Minimum object size value">
+          </div>
+          <p class="tool-hint">In % of the frame. Moving things smaller than this are ignored, so noise and tiny flickers do not paint.</p>
+        </div>
+      </details>
+
+      <details class="motion-group">
+        <summary>Mirror</summary>
+        <div class="motion-group-body">
+          <div class="field field--inline">
+            <label for="mirrorMode">Mirror the trail</label>
+            <select id="mirrorMode">
+              <option value="off">Off</option>
+              <option value="x">Left and right</option>
+              <option value="y">Top and bottom</option>
+              <option value="xy">Four ways</option>
+            </select>
+          </div>
+        </div>
+      </details>
+
+      <details class="motion-group">
+        <summary>Shape</summary>
+        <div class="motion-group-body">
+          <div class="field field--inline">
+            <label for="trackedShape">Brush shape</label>
+            <select id="trackedShape">
+              <option value="square">Square</option>
+              <option value="circle">Circle</option>
+              <option value="diamond">Diamond</option>
+              <option value="cross">Cross</option>
+              <option value="star">Star</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+          <div class="motion-custom-shape" id="customShapeBlock" hidden>
+            <div class="motion-custom-shape__top">
+              <span>Draw your own shape</span>
+              <button id="clearCustomShape" type="button">Clear</button>
             </div>
-          </details>
+            <canvas id="customShapeCanvas" width="120" height="120" aria-label="Draw custom tracked shape"></canvas>
+          </div>
+          <label class="motion-check">
+            <input id="strokeEnabled" type="checkbox">
+            <span>Outline each object</span>
+          </label>
+          <div class="field field--inline" data-show-with="strokeEnabled" hidden>
+            <label for="strokeColor">Outline colour</label>
+            <input id="strokeColor" type="color" value="#ffffff">
+          </div>
+          <div class="motion-control" data-show-with="strokeEnabled" hidden>
+            <label for="strokeWidth">Outline width</label>
+            <input id="strokeWidth" type="range" min="0.5" max="80" step="0.5" value="6" class="slider">
+            <input id="strokeWidthVal" class="motion-value-input" type="number" min="0.5" max="80" step="0.5" value="6" aria-label="Stroke value">
+          </div>
+          <label class="motion-check">
+            <input id="trackDotEnabled" type="checkbox">
+            <span>Mark each centre with a dot</span>
+          </label>
+          <div class="field field--inline" data-show-with="trackDotEnabled" hidden>
+            <label for="trackDotColor">Dot colour</label>
+            <input id="trackDotColor" type="color" value="#ffffff">
+          </div>
+          <div class="motion-control" data-show-with="trackDotEnabled" hidden>
+            <label for="trackDotSize">Dot size</label>
+            <input id="trackDotSize" type="range" min="1" max="80" step="1" value="10" class="slider">
+            <input id="trackDotSizeVal" class="motion-value-input" type="number" min="1" max="80" step="1" value="10" aria-label="Dot size value">
+          </div>
         </div>
       </details>
 
@@ -362,6 +364,10 @@
             <input id="canvasHeightInput" type="number" min="240" max="4096" step="1" value="720" inputmode="numeric" aria-label="Canvas height">
           </div>
           <p class="tool-hint">The first video sets the canvas. Other videos are fitted into it.</p>
+          <div class="field field--inline">
+            <label for="backgroundColor">Background colour</label>
+            <input id="backgroundColor" type="color" value="#000000">
+          </div>
           <label class="motion-check">
             <input id="showVideoBackground" type="checkbox">
             <span>Show video background</span>
@@ -414,7 +420,7 @@
             <span>Every layer as its own PNG</span>
           </label>
           <label class="motion-check">
-            <input id="exportProcessVideoOption" type="checkbox">
+            <input id="exportProcessVideoOption" type="checkbox" checked>
             <span>Video of the painting process (MP4)</span>
           </label>
           <label class="motion-check">
@@ -529,16 +535,19 @@ const trackedSizeReactiveEl = document.getElementById('trackedSizeReactive');
 const strokeColorEl = document.getElementById('strokeColor');
 const strokeWidthEl = document.getElementById('strokeWidth');
 const strokeWidthVal = document.getElementById('strokeWidthVal');
-const trackDotShapeEl = document.getElementById('trackDotShape');
 const trackDotColorEl = document.getElementById('trackDotColor');
 const trackDotSizeEl = document.getElementById('trackDotSize');
 const trackDotSizeVal = document.getElementById('trackDotSizeVal');
-const trackDotOpacityEl = document.getElementById('trackDotOpacity');
-const trackDotOpacityVal = document.getElementById('trackDotOpacityVal');
-const stampLimitEl = document.getElementById('stampLimit');
-const stampLimitVal = document.getElementById('stampLimitVal');
-const motionNoiseEl = document.getElementById('motionNoise');
-const motionNoiseVal = document.getElementById('motionNoiseVal');
+const spacingEl = document.getElementById('spacing');
+const spacingVal = document.getElementById('spacingVal');
+const speedSizeEl = document.getElementById('speedSize');
+const speedSizeVal = document.getElementById('speedSizeVal');
+const rotateWithDirectionEl = document.getElementById('rotateWithDirection');
+const minObjectSizeEl = document.getElementById('minObjectSize');
+const minObjectSizeVal = document.getElementById('minObjectSizeVal');
+const mirrorModeEl = document.getElementById('mirrorMode');
+const backgroundColorEl = document.getElementById('backgroundColor');
+const customShapeBlock = document.getElementById('customShapeBlock');
 const webcamFacingEl = document.getElementById('webcamFacing');
 const analysisScaleEl = document.getElementById('analysisScale');
 const loopVideoEl = document.getElementById('loopVideo');
@@ -556,6 +565,17 @@ const fadeEl = document.getElementById('fade');
 const fadeVal = document.getElementById('fadeVal');
 const maxBlobsEl = document.getElementById('maxBlobs');
 const countVal = document.getElementById('countVal');
+
+// Brush size slider: the first half runs 1..100 for fine control, the second half climbs fast to 420.
+const BRUSH_MAX = 420;
+function brushFromSlider(pos){
+  const t = Math.max(0, Math.min(1000, num(pos, 0))) / 1000;
+  return Math.round(t <= 0.5 ? 1 + t / 0.5 * 99 : 100 + (t - 0.5) / 0.5 * (BRUSH_MAX - 100));
+}
+function sliderFromBrush(value){
+  const v = Math.max(1, Math.min(BRUSH_MAX, num(value, 50)));
+  return String(Math.round(v <= 100 ? (v - 1) / 99 * 500 : 500 + (v - 100) / (BRUSH_MAX - 100) * 500));
+}
 
 // ---------- State ----------
 const LEVELS = 3;            // 0 under, 1 normal, 2 over
@@ -671,7 +691,7 @@ function endCustomShape(event){
 function readMotionSettings(){
   return {
     threshold: thresholdEl.value,
-    brush: brushEl.value,
+    brush: String(brushFromSlider(brushEl.value)),
     smear: smearEl.value,
     fade: fadeEl.value,
     maxBlobs: maxBlobsEl.value,
@@ -682,12 +702,13 @@ function readMotionSettings(){
     trackedSizeReactive: !!trackedSizeReactiveEl?.checked,
     strokeColor: strokeColorEl?.value || '#ffffff',
     strokeWidth: strokeWidthEl?.value || '6',
-    trackDotShape: trackDotShapeEl?.value || 'circle',
     trackDotColor: trackDotColorEl?.value || '#ffffff',
     trackDotSize: trackDotSizeEl?.value || '10',
-    trackDotOpacity: trackDotOpacityEl?.value || '1',
-    stampLimit: stampLimitEl?.value || '30',
-    motionNoise: motionNoiseEl?.value || '0.1'
+    spacing: spacingEl?.value || '25',
+    speedSize: speedSizeEl?.value || '0',
+    rotateWithDirection: !!rotateWithDirectionEl?.checked,
+    minObjectSize: minObjectSizeEl?.value || '0',
+    mirror: mirrorModeEl?.value || 'off'
   };
 }
 
@@ -719,12 +740,13 @@ function compileSettings(s){
     reactive: !!s.trackedSizeReactive,
     strokeColor: s.strokeColor || '#ffffff',
     strokeWidth: Math.max(0.5, num(s.strokeWidth, 6)),
-    dotShape: s.trackDotShape || 'circle',
     dotColor: s.trackDotColor || '#ffffff',
     dotSize: Math.max(1, num(s.trackDotSize, 10)),
-    dotOpacity: Math.max(0.1, Math.min(1, num(s.trackDotOpacity, 1))),
-    stampLimit: Math.max(1, Math.round(num(s.stampLimit, 30))),
-    noise: Math.max(0, num(s.motionNoise, 0.1))
+    spacing: Math.max(5, Math.min(300, num(s.spacing, 25))) / 100,
+    speedSize: Math.max(-100, Math.min(100, num(s.speedSize, 0))) / 100,
+    rotate: !!s.rotateWithDirection,
+    minSize: Math.max(0, Math.min(30, num(s.minObjectSize, 0))) / 100,
+    mirror: ['x', 'y', 'xy'].includes(s.mirror) ? s.mirror : 'off'
   };
 }
 
@@ -735,22 +757,31 @@ function setLayerSettings(layer, settings){
 
 function syncMotionSettingLabels(){
   thresholdVal.value = thresholdEl.value;
-  brushVal.value = brushEl.value;
+  brushVal.value = brushFromSlider(brushEl.value);
   smearVal.value = smearEl.value;
   fadeVal.value = fadeEl.value;
   countVal.value = maxBlobsEl.value;
   strokeWidthVal.value = strokeWidthEl.value;
   trackDotSizeVal.value = trackDotSizeEl.value;
-  trackDotOpacityVal.value = trackDotOpacityEl.value;
-  stampLimitVal.value = stampLimitEl.value;
-  motionNoiseVal.value = motionNoiseEl.value;
+  spacingVal.value = spacingEl.value;
+  speedSizeVal.value = speedSizeEl.value;
+  minObjectSizeVal.value = minObjectSizeEl.value;
+  syncShapeOptions();
+}
+
+// Show only the options that do something: the drawing pad for Custom, colour/size when switched on.
+function syncShapeOptions(){
+  if(customShapeBlock) customShapeBlock.hidden = trackedShapeEl?.value !== 'custom';
+  controlsPanel?.querySelectorAll('[data-show-with]').forEach(row => {
+    row.hidden = !document.getElementById(row.dataset.showWith)?.checked;
+  });
 }
 
 function writeMotionSettings(settings){
   if(!settings) return;
   applyingLayerSettings = true;
   thresholdEl.value = settings.threshold ?? thresholdEl.value;
-  brushEl.value = settings.brush ?? brushEl.value;
+  if(settings.brush != null) brushEl.value = sliderFromBrush(settings.brush);
   smearEl.value = settings.smear ?? smearEl.value;
   fadeEl.value = settings.fade ?? fadeEl.value;
   maxBlobsEl.value = settings.maxBlobs ?? maxBlobsEl.value;
@@ -763,12 +794,13 @@ function writeMotionSettings(settings){
   trackedSizeReactiveEl.checked = settings.trackedSizeReactive ?? trackedSizeReactiveEl.checked;
   strokeColorEl.value = settings.strokeColor || strokeColorEl.value;
   strokeWidthEl.value = settings.strokeWidth ?? strokeWidthEl.value;
-  trackDotShapeEl.value = settings.trackDotShape || trackDotShapeEl.value;
   trackDotColorEl.value = settings.trackDotColor || trackDotColorEl.value;
   trackDotSizeEl.value = settings.trackDotSize ?? trackDotSizeEl.value;
-  trackDotOpacityEl.value = settings.trackDotOpacity ?? trackDotOpacityEl.value;
-  stampLimitEl.value = settings.stampLimit ?? stampLimitEl.value;
-  motionNoiseEl.value = settings.motionNoise ?? motionNoiseEl.value;
+  spacingEl.value = settings.spacing ?? spacingEl.value;
+  speedSizeEl.value = settings.speedSize ?? speedSizeEl.value;
+  rotateWithDirectionEl.checked = settings.rotateWithDirection ?? rotateWithDirectionEl.checked;
+  minObjectSizeEl.value = settings.minObjectSize ?? minObjectSizeEl.value;
+  if(['off', 'x', 'y', 'xy'].includes(settings.mirror)) mirrorModeEl.value = settings.mirror;
   syncMotionSettingLabels();
   renderCustomShapeCanvas();
   applyingLayerSettings = false;
@@ -1685,10 +1717,12 @@ function pointFromBlob(blob, w, h){
   };
 }
 
-function limitMotionBlobs(blobs, maxBlobs, w, h){
+// minSize: smallest object to keep, as a fraction of the frame's longest edge (0 keeps all).
+function limitMotionBlobs(blobs, maxBlobs, w, h, minSize = 0){
   const selected = [];
   for(const blob of blobs){
     const point = pointFromBlob(blob, w, h);
+    if(minSize > 0 && point.radius * 2 < minSize) continue;
     const overlaps = selected.some(existing => Math.hypot(existing.x - point.x, existing.y - point.y) < Math.max(existing.radius || 0, point.radius || 0) * 0.65);
     if(overlaps) continue;
     selected.push(point);
@@ -1705,7 +1739,12 @@ function keepTrackPoint(point){
     radius: point.radius,
     radiusX: point.radiusX,
     radiusY: point.radiusY,
-    strength: point.strength
+    strength: point.strength,
+    speed: point.speed || 0,
+    angle: point.angle || 0,
+    svx: point.svx || 0,
+    svy: point.svy || 0,
+    age: point.age || 0
   };
 }
 
@@ -1857,22 +1896,40 @@ function getBlobBox(point, cfg){
   };
 }
 
-function drawTrackedShapeCopy(ctx, sx, sy, halfW, halfH, cfg){
-  const srcX = Math.max(0, Math.floor(sx - halfW));
-  const srcY = Math.max(0, Math.floor(sy - halfH));
-  const srcW = Math.min(canvasW - srcX, Math.ceil(halfW * 2));
-  const srcH = Math.min(canvasH - srcY, Math.ceil(halfH * 2));
+// Copies the source video inside the brush shape. With an angle the shape turns, the picture inside
+// does not. A mirror transform already on ctx flips both, so mirrored trails show mirrored video.
+function drawTrackedShapeCopy(ctx, sx, sy, halfW, halfH, cfg, angle = 0){
+  const reachW = angle ? Math.hypot(halfW, halfH) : halfW;
+  const reachH = angle ? reachW : halfH;
+  const srcX = Math.max(0, Math.floor(sx - reachW));
+  const srcY = Math.max(0, Math.floor(sy - reachH));
+  const srcW = Math.min(canvasW - srcX, Math.ceil(reachW * 2));
+  const srcH = Math.min(canvasH - srcY, Math.ceil(reachH * 2));
   if(srcW <= 0 || srcH <= 0) return;
   ctx.save();
-  makeTrackedShapePath(ctx, sx, sy, halfW, halfH, cfg.shape, cfg.points, {filledCross: true});
+  if(angle){
+    ctx.translate(sx, sy);
+    ctx.rotate(angle);
+    makeTrackedShapePath(ctx, 0, 0, halfW, halfH, cfg.shape, cfg.points, {filledCross: true});
+    ctx.rotate(-angle);
+    ctx.translate(-sx, -sy);
+  } else {
+    makeTrackedShapePath(ctx, sx, sy, halfW, halfH, cfg.shape, cfg.points, {filledCross: true});
+  }
   ctx.clip();
   ctx.drawImage(sourceCanvas, srcX, srcY, srcW, srcH, srcX, srcY, srcW, srcH);
   ctx.restore();
 }
 
-function drawBlobStroke(ctx, x, y, halfW, halfH, cfg){
+function drawBlobStroke(ctx, x, y, halfW, halfH, cfg, angle = 0){
   if(!cfg.stroke) return;
   ctx.save();
+  if(angle){
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    x = 0;
+    y = 0;
+  }
   ctx.globalAlpha = 1;
   ctx.strokeStyle = cfg.strokeColor;
   ctx.lineWidth = cfg.strokeWidth;
@@ -1889,30 +1946,10 @@ function drawBlobStroke(ctx, x, y, halfW, halfH, cfg){
 
 function drawTrackedCenterDot(ctx, x, y, cfg){
   if(!cfg.dot) return;
-  const size = cfg.dotSize;
-  const radius = size * 0.5;
-  ctx.save();
-  ctx.globalAlpha = cfg.dotOpacity;
   ctx.fillStyle = cfg.dotColor;
-  ctx.strokeStyle = cfg.dotColor;
-  ctx.lineWidth = Math.max(1, radius * 0.35);
-  ctx.lineCap = 'square';
-  ctx.lineJoin = 'miter';
-  if(cfg.dotShape === 'square'){
-    ctx.fillRect(x - radius, y - radius, size, size);
-  } else if(cfg.dotShape === 'ring'){
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.stroke();
-  } else if(cfg.dotShape === 'cross'){
-    drawCrossShape(ctx, x, y, radius, radius);
-    ctx.stroke();
-  } else {
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
+  ctx.beginPath();
+  ctx.arc(x, y, cfg.dotSize * 0.5, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 // Fade works towards transparent (not black), so a fading layer never darkens the layers below it.
@@ -2057,7 +2094,7 @@ function processLayerFrame(layer){
   const mask = moving ? dilateMask(raw, motionMap, w, h, radius) : raw;
 
   const blobs = moving ? findBlobsFromBinary(mask, w, h, cfg.maxBlobs * 3) : [];
-  const currPoints = limitMotionBlobs(blobs, cfg.maxBlobs, w, h);
+  const currPoints = limitMotionBlobs(blobs, cfg.maxBlobs, w, h, cfg.minSize);
   layer.stats.regions = blobs.length;
   layer.stats.tracked = currPoints.length;
   const matches = matchBlobs(layer.prevBlobs, currPoints);
@@ -2077,37 +2114,64 @@ function processLayerFrame(layer){
   return true;
 }
 
+// Mirror copies of the trail: flips around the canvas centre, applied as a transform per copy.
+const MIRRORS = {
+  off: [[1, 1]],
+  x: [[1, 1], [-1, 1]],
+  y: [[1, 1], [1, -1]],
+  xy: [[1, 1], [-1, 1], [1, -1], [-1, -1]]
+};
+
 function paintMatches(layer, matches){
   const cfg = layer.cfg;
   const weave = !!weaveEl?.checked && motionLayers.length > 1;
   const smearPx = cfg.smear;
-  const brushPx = cfg.brush;
+  const mirrors = MIRRORS[cfg.mirror] || MIRRORS.off;
   for(const m of matches){
     if(!m.curr) continue;
     const cx = Math.floor(m.curr.x * canvasW);
     const cy = Math.floor(m.curr.y * canvasH);
-    let vx = 0, vy = 0;
-    if(m.prev){
-      vx = m.curr.x - m.prev.x;
-      vy = m.curr.y - m.prev.y;
+    // Velocity per track, smoothed over a few frames. A jump (tracking swapped two objects) is ignored,
+    // so one bad match never throws the trail the wrong way.
+    const prev = m.prev;
+    let svx = 0, svy = 0;
+    if(prev){
+      const rawX = m.curr.x - prev.x;
+      const rawY = m.curr.y - prev.y;
+      const jump = Math.hypot(rawX, rawY) > 0.06;
+      svx = jump ? (prev.svx || 0) : (prev.svx || 0) * 0.6 + rawX * 0.4;
+      svy = jump ? (prev.svy || 0) : (prev.svy || 0) * 0.6 + rawY * 0.4;
     }
-    const vmag = Math.hypot(vx, vy);
-    let ndx, ndy;
-    if(vmag > 0.0001){
-      ndx = vx / vmag;
-      ndy = vy / vmag;
-    } else {
-      // No known direction: a small random one gives texture instead of a dead stamp.
-      const a = Math.random() * Math.PI * 2;
-      ndx = Math.cos(a) * cfg.noise;
-      ndy = Math.sin(a) * cfg.noise;
+    m.curr.svx = svx;
+    m.curr.svy = svy;
+    m.curr.age = prev ? (prev.age || 0) + 1 : 0;
+    const vmag = Math.hypot(svx, svy);
+    m.curr.speed = vmag;
+    // A direction counts once the track has lived a few frames and really moves; otherwise no trail.
+    const steady = m.curr.age >= 2 && vmag > 0.0015;
+    const ndx = steady ? svx / vmag : 0;
+    const ndy = steady ? svy / vmag : 0;
+    m.curr.angle = steady ? Math.atan2(svy * canvasH, svx * canvasW) : (prev?.angle || 0);
+    const angle = cfg.rotate ? m.curr.angle : 0;
+
+    let {halfW, halfH} = getBlobBox(m.curr, cfg);
+    if(cfg.speedSize){
+      // 0..1 for slow..fast (about 3% of the frame per frame counts as fast).
+      const fast = Math.min(1, m.curr.speed / 0.03);
+      const scale = Math.max(0.15, Math.min(3, 1 + cfg.speedSize * (fast - 0.3) * 2));
+      halfW = Math.max(1, halfW * scale);
+      halfH = Math.max(1, halfH * scale);
     }
-    const {halfW, halfH} = getBlobBox(m.curr, cfg);
-    const stamps = Math.min(stampXs.length, Math.max(1, Math.round(Math.min(cfg.stampLimit, smearPx / Math.max(4, brushPx / 2)))));
+
+    // Stamps sit a fixed distance apart along the smear, behind the object, against its direction.
+    // Smear sets the trail length; faster objects get a longer one. Still objects get none.
+    const length = steady ? smearPx * (0.25 + Math.min(1, vmag / 0.03) * 0.75) : 0;
+    const step = Math.max(1, cfg.spacing * (halfW + halfH));
+    const fit = Math.floor(length / step);
+    const stamps = Math.min(stampXs.length, Math.max(1, fit));
     let crossing = false;
     for(let s = 0; s < stamps; s++){
-      const t = (s + 1) / (stamps + 1);
-      const disp = (vmag * smearPx * 1.5) * t + smearPx * (t * 0.25);
+      const disp = fit ? step * (s + 1) : length * 0.5;
       stampXs[s] = Math.floor(cx - ndx * disp);
       stampYs[s] = Math.floor(cy - ndy * disp);
       if(weave && !crossing && hitsOtherLayer(layer, stampXs[s], stampYs[s], halfW, halfH)) crossing = true;
@@ -2115,12 +2179,20 @@ function paintMatches(layer, matches){
     if(weave && !crossing) crossing = hitsOtherLayer(layer, cx, cy, halfW, halfH);
     const level = weave ? weaveLevel(layer, m.curr, m.trackId, crossing) : 1;
     const ctx = layer.ctx[level];
-    for(let s = 0; s < stamps; s++){
-      drawTrackedShapeCopy(ctx, stampXs[s], stampYs[s], halfW, halfH, cfg);
-      markOccupied(layer, stampXs[s], stampYs[s], halfW, halfH);
+    for(const [fx, fy] of mirrors){
+      const mirrored = fx < 0 || fy < 0;
+      if(mirrored){
+        ctx.save();
+        ctx.setTransform(fx, 0, 0, fy, fx < 0 ? canvasW : 0, fy < 0 ? canvasH : 0);
+      }
+      for(let s = 0; s < stamps; s++){
+        drawTrackedShapeCopy(ctx, stampXs[s], stampYs[s], halfW, halfH, cfg, angle);
+        markOccupied(layer, fx < 0 ? canvasW - stampXs[s] : stampXs[s], fy < 0 ? canvasH - stampYs[s] : stampYs[s], halfW, halfH);
+      }
+      drawBlobStroke(ctx, cx, cy, halfW, halfH, cfg, angle);
+      drawTrackedCenterDot(ctx, cx, cy, cfg);
+      if(mirrored) ctx.restore();
     }
-    drawBlobStroke(ctx, cx, cy, halfW, halfH, cfg);
-    drawTrackedCenterDot(ctx, cx, cy, cfg);
   }
 }
 
@@ -2136,9 +2208,15 @@ function compositeLayersInto(ctx, layers){
   }
 }
 
+function backgroundColor(){
+  const value = backgroundColorEl?.value;
+  return /^#[0-9a-f]{6}$/i.test(value || '') ? value : '#000000';
+}
+
 function renderCompositeFrame(){
   if(!canvasW || !canvasH) return;
-  dispCtx.clearRect(0, 0, canvasW, canvasH);
+  dispCtx.fillStyle = backgroundColor();
+  dispCtx.fillRect(0, 0, canvasW, canvasH);
   if(showVideoBackgroundEl?.checked){
     const base = backgroundLayer();
     if(base){
@@ -2855,15 +2933,25 @@ function bindRangeValue(rangeEl, valueEl){
 }
 
 [
-  [thresholdEl, thresholdVal], [brushEl, brushVal], [smearEl, smearVal], [fadeEl, fadeVal], [maxBlobsEl, countVal],
-  [strokeWidthEl, strokeWidthVal], [trackDotSizeEl, trackDotSizeVal], [trackDotOpacityEl, trackDotOpacityVal],
-  [stampLimitEl, stampLimitVal], [motionNoiseEl, motionNoiseVal]
+  [thresholdEl, thresholdVal], [smearEl, smearVal], [fadeEl, fadeVal], [maxBlobsEl, countVal],
+  [strokeWidthEl, strokeWidthVal], [trackDotSizeEl, trackDotSizeVal],
+  [spacingEl, spacingVal], [speedSizeEl, speedSizeVal], [minObjectSizeEl, minObjectSizeVal]
 ].forEach(([range, value]) => bindRangeValue(range, value));
+
+// Brush size has a two-speed slider, so its number box holds the real size, not the slider position.
+brushVal.value = brushFromSlider(brushEl.value);
+brushEl.addEventListener('input', () => { brushVal.value = brushFromSlider(brushEl.value); });
+['input', 'change'].forEach(type => brushVal.addEventListener(type, () => {
+  const size = Math.round(Math.max(1, Math.min(BRUSH_MAX, num(brushVal.value, brushFromSlider(brushEl.value)))));
+  brushEl.value = sliderFromBrush(size);
+  if(type === 'change') brushVal.value = size;
+  rememberActiveLayerSettings();
+}));
 
 [
   thresholdEl, brushEl, smearEl, fadeEl, maxBlobsEl, strokeEnabledEl, trackDotEnabledEl, trackedShapeEl,
-  trackedSizeReactiveEl, strokeColorEl, strokeWidthEl, trackDotShapeEl, trackDotColorEl, trackDotSizeEl,
-  trackDotOpacityEl, stampLimitEl, motionNoiseEl
+  trackedSizeReactiveEl, strokeColorEl, strokeWidthEl, trackDotColorEl, trackDotSizeEl,
+  spacingEl, speedSizeEl, rotateWithDirectionEl, minObjectSizeEl, mirrorModeEl
 ].filter(Boolean).forEach(control => {
   control.addEventListener('input', rememberActiveLayerSettings);
   control.addEventListener('change', rememberActiveLayerSettings);
@@ -2879,7 +2967,10 @@ clearCustomShapeBtn?.addEventListener('click', () => {
   renderCustomShapeCanvas();
   rememberActiveLayerSettings();
 });
+[trackedShapeEl, strokeEnabledEl, trackDotEnabledEl].forEach(control => control?.addEventListener('change', syncShapeOptions));
+syncShapeOptions();
 renderCustomShapeCanvas();
+backgroundColorEl?.addEventListener('input', renderCompositeFrame);
 
 // ---------- Import ----------
 fileInput.addEventListener('change', async (e) => {
@@ -2969,7 +3060,7 @@ function makeExportCanvas({transparent = false, layers = motionLayers.filter(lay
   out.height = canvasH;
   const outCtx = out.getContext('2d');
   if(!transparent){
-    outCtx.fillStyle = '#000000';
+    outCtx.fillStyle = backgroundColor();
     outCtx.fillRect(0, 0, out.width, out.height);
     const base = showVideoBackgroundEl?.checked ? backgroundLayer() : null;
     if(base) drawLayerVideo(base, outCtx, out.width, out.height);
@@ -3265,7 +3356,7 @@ function videoFrameSize(){
 }
 
 function drawVideoFrame(ctx, size){
-  ctx.fillStyle = '#000';
+  ctx.fillStyle = backgroundColor();
   ctx.fillRect(0, 0, size.width, size.height);
   ctx.drawImage(makeExportCanvasCached(), 0, 0, size.width, size.height);
 }
@@ -3278,8 +3369,7 @@ function makeExportCanvasCached(){
     exportFrameCanvas.height = canvasH;
   }
   const ctx = exportFrameCanvas.getContext('2d');
-  ctx.clearRect(0, 0, canvasW, canvasH);
-  ctx.fillStyle = '#000';
+  ctx.fillStyle = backgroundColor();
   ctx.fillRect(0, 0, canvasW, canvasH);
   const base = showVideoBackgroundEl?.checked ? backgroundLayer() : null;
   if(base) drawLayerVideo(base, ctx, canvasW, canvasH);
@@ -3608,12 +3698,12 @@ animateMotionGroups();
 
 // Remember the settings between visits (scripts/savedSettings.js). The brush settings become the
 // starting point for the first layer; videos are not stored. "Show video background" is never
-// remembered: it always starts off. (v2: new defaults, older saved choices are not carried over.)
+// remembered: it always starts off, and "PNG with background" and the process video always start on. (v2: new defaults, older saved choices are not carried over.)
 AGSettings.persist('motionstills-v2', {
   controls: [
     'projectName', 'canvasSizePreset', 'canvasWidthInput', 'canvasHeightInput',
-    'exportPngBackground', 'exportPngTransparent', 'exportActiveLayer', 'exportSeparateLayers',
-    'exportProcessVideoOption', 'exportLayerVideosOption', 'exportSequenceFps', 'exportSequenceScale',
+    'backgroundColor', 'exportPngTransparent', 'exportActiveLayer', 'exportSeparateLayers',
+    'exportLayerVideosOption', 'exportSequenceFps', 'exportSequenceScale',
     'webcamFacing', 'analysisScale', 'loopVideo', 'weaveLayers'
   ],
   get: () => ({motion: getActiveLayer()?.settings || readMotionSettings()}),
