@@ -811,7 +811,134 @@ function rememberActiveLayerSettings(){
   if(applyingLayerSettings) return;
   const layer = getActiveLayer();
   if(layer) setLayerSettings(layer, readMotionSettings());
+  videoStore.scheduleSave();
 }
+
+// ---------- Kept videos ----------
+// Imported videos stay in this browser (IndexedDB, nothing leaves the computer), with each layer's
+// name, brush, trim and visibility, so a reload or a new canvas does not lose them. The paint is
+// not kept: Play or Replay all paints it again.
+const videoStore = (() => {
+  const DB_NAME = 'ag-momentinator';
+  let dbPromise = null;
+  let saveTimer = 0;
+  let restoring = false;
+
+  function open(){
+    if(!dbPromise){
+      dbPromise = new Promise((resolve, reject) => {
+        if(!window.indexedDB){ reject(new Error('No IndexedDB')); return; }
+        const request = indexedDB.open(DB_NAME, 1);
+        request.onupgradeneeded = () => {
+          request.result.createObjectStore('videos');
+          request.result.createObjectStore('state');
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      dbPromise.catch(() => {});
+    }
+    return dbPromise;
+  }
+
+  async function run(storeName, mode, action){
+    const db = await open();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, mode);
+      const result = action(tx.objectStore(storeName));
+      tx.oncomplete = () => resolve(result?.result);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  }
+
+  function putVideo(key, file){
+    run('videos', 'readwrite', store => store.put({blob: file, name: file.name, type: file.type}, key))
+      .then(scheduleSave)
+      .catch(error => console.warn('Could not keep this video in the browser.', error));
+  }
+
+  function snapshot(){
+    const active = getActiveLayer();
+    return {
+      clipLength,
+      active: active?.storeKey || null,
+      layers: motionLayers.filter(layer => layer.storeKey).map(layer => ({
+        key: layer.storeKey,
+        name: layer.name,
+        visible: layer.visible,
+        inPoint: layer.inPoint || 0,
+        settings: cloneSettings(layer.settings)
+      }))
+    };
+  }
+
+  async function save(){
+    if(restoring) return;
+    const state = snapshot();
+    try{
+      await run('state', 'readwrite', store => store.put(state, 'project'));
+      // Drop videos no layer uses any more.
+      const keep = new Set(state.layers.map(layer => layer.key));
+      const keys = await run('videos', 'readonly', store => store.getAllKeys());
+      const unused = (keys || []).filter(key => !keep.has(key));
+      if(unused.length) await run('videos', 'readwrite', store => unused.forEach(key => store.delete(key)));
+    } catch(error){
+      console.warn('Could not save the video layers.', error);
+    }
+  }
+
+  function scheduleSave(){
+    if(restoring) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(save, 400);
+  }
+
+  async function restore(){
+    let state = null;
+    try{
+      state = await run('state', 'readonly', store => store.get('project'));
+    } catch(error){
+      return;
+    }
+    if(!state?.layers?.length || motionLayers.length) return;
+    restoring = true;
+    if(layerStatus) layerStatus.textContent = 'Loading your videos…';
+    const failed = [];
+    try{
+      for(const saved of state.layers){
+        try{
+          const record = await run('videos', 'readonly', store => store.get(saved.key));
+          if(!record?.blob) throw new Error('missing');
+          const file = new File([record.blob], record.name || `${saved.name}.mp4`, {type: record.type || record.blob.type || 'video/mp4'});
+          const layer = await addLayerFromFile(file, {storeKey: saved.key});
+          layer.name = saved.name || layer.name;
+          layer.visible = saved.visible !== false;
+          layer.inPoint = Number(saved.inPoint) || 0;
+          if(saved.settings) setLayerSettings(layer, saved.settings);
+        } catch(error){
+          failed.push(saved.name || 'video');
+        }
+      }
+      if(motionLayers.length){
+        clipLength = Number(state.clipLength) || 0;
+        syncClipLengthControl();
+        const active = motionLayers.find(layer => layer.storeKey === state.active);
+        setActiveLayer((active || motionLayers[0]).id, {render: false});
+        motionLayers.forEach(layer => { if(layer.kind === 'file') previewLayerIn(layer); });
+        refreshTrimBars();
+      }
+    } finally {
+      restoring = false;
+      renderLayers();
+      renderCompositeFrame();
+    }
+    if(failed.length) console.warn('Could not bring back:', failed.join(', '));
+  }
+
+  window.addEventListener('pagehide', () => { if(!restoring) save(); });
+  return {putVideo, scheduleSave, restore};
+})();
 
 // ---------- Layers ----------
 function getActiveLayer(){
@@ -1027,6 +1154,7 @@ function setClipLength(seconds){
   });
   refreshTrimBars();
   refreshLayerTimes();
+  videoStore.scheduleSave();
 }
 
 // Seeks a paused layer to the start of its part, for the thumbnail (one seek at a time).
@@ -1054,6 +1182,7 @@ function setLayerIn(layer, seconds){
   const d = layerDuration(layer);
   layer.inPoint = Math.max(0, Math.min(seconds, d - layerSpan(layer)));
   if(layer.video.paused) previewLayerIn(layer);
+  videoStore.scheduleSave();
 }
 
 function trimText(layer){
@@ -1377,14 +1506,17 @@ async function addLayerFromSource({url = null, file = null, stream = null, mirro
   return layer;
 }
 
-async function addLayerFromFile(file){
+async function addLayerFromFile(file, {storeKey = null} = {}){
   const objectUrl = URL.createObjectURL(file);
-  return addLayerFromSource({
+  const layer = await addLayerFromSource({
     url: objectUrl,
     file,
     name: file.name.replace(/\.[^.]+$/, ''),
     cleanup: () => URL.revokeObjectURL(objectUrl)
   });
+  layer.storeKey = storeKey || `video-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  if(!storeKey) videoStore.putVideo(layer.storeKey, file);
+  return layer;
 }
 
 async function addLayerFromSample(path, label){
@@ -2494,6 +2626,7 @@ function renderLayers(){
     return;
   }
   renderPending = false;
+  videoStore.scheduleSave();
   const previousTops = measureLayerRows();
   layerList.innerHTML = '';
   updateBrushTarget();
@@ -3714,6 +3847,7 @@ AGSettings.persist('motionstills-v2', {
 updateBrushTarget();
 renderLayers();
 resetPlayPrompt();
+videoStore.restore();
 
 </script>
 <div class="app-year">2026 Accidental Graphics</div>
