@@ -1447,6 +1447,20 @@ function seekVideo(v, time){
   });
 }
 
+// Seek and wait until the new frame can really be drawn. Safari fires 'seeked' before the frame is
+// decoded, so drawing right away gives the old frame again: no motion, and a blank process video.
+async function seekVideoFrame(v, time){
+  const before = v.currentTime;
+  await seekVideo(v, time);
+  if(Math.abs(before - v.currentTime) < 0.0005) return;
+  await new Promise(resolve => {
+    let done = false;
+    const finish = () => { if(!done){ done = true; resolve(); } };
+    if(HAS_RVFC) v.requestVideoFrameCallback(finish);
+    setTimeout(finish, HAS_RVFC ? 250 : 60);
+  });
+}
+
 function describeVideoError(file){
   const name = file?.name || '';
   const type = file?.type || '';
@@ -3462,7 +3476,7 @@ async function replayOffline(runLayers, fps, onFrame){
   for(let index = 0; index < frameCount; index++){
     const t = index / fps;
     const due = layers.filter(layer => t < layerSpan(layer));
-    await Promise.all(due.map(layer => seekVideo(layer.video, layerIn(layer) + t)));
+    await Promise.all(due.map(layer => seekVideoFrame(layer.video, layerIn(layer) + t)));
     for(const layer of due) processLayerFrame(layer);
     paintFrame++;
     renderCompositeFrame();
@@ -3530,6 +3544,20 @@ async function mp4EncoderConfig(size, fps){
   }
 }
 
+// A VideoFrame from the pixels themselves: Safari can give black frames when it reads the canvas.
+let pixelFramesWork = true;
+function makeVideoFrame(frameCanvas, frameCtx, size, timing){
+  if(pixelFramesWork){
+    try{
+      const pixels = frameCtx.getImageData(0, 0, size.width, size.height).data;
+      return new VideoFrame(pixels, {format: 'RGBX', codedWidth: size.width, codedHeight: size.height, ...timing});
+    } catch(error){
+      pixelFramesWork = false;
+    }
+  }
+  return new VideoFrame(frameCanvas, timing);
+}
+
 // The painting process of all visible video layers, from the start, as an MP4.
 async function exportProcessVideo(){
   const runLayers = motionLayers.filter(layer => layer.kind === 'file');
@@ -3561,7 +3589,7 @@ async function exportProcessVideo(){
     await replayOffline(runLayers, fps, async (index, count) => {
       if(encodeError) throw encodeError;
       drawVideoFrame(frameCtx, size);
-      const frame = new VideoFrame(frameCanvas, {timestamp: Math.round(index * 1e6 / fps), duration: Math.round(1e6 / fps)});
+      const frame = makeVideoFrame(frameCanvas, frameCtx, size, {timestamp: Math.round(index * 1e6 / fps), duration: Math.round(1e6 / fps)});
       encoder.encode(frame, {keyFrame: index % (fps * 2) === 0});
       frame.close();
       while(encoder.encodeQueueSize > 4) await new Promise(resolve => setTimeout(resolve, 4));
