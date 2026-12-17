@@ -589,6 +589,7 @@ let displayAspect = 16 / 9;
 let occW = 1, occH = 1;
 let baseVideoLoaded = false;   // true once the canvas size is locked to the first video
 let isVideoExporting = false;
+let exportBusy = false;          // the whole Export run: layers cannot be removed or changed meanwhile
 let isPlaying = false;
 let soloLayerId = null;        // set while one layer reruns on its own
 let layerIdSeed = 0;
@@ -1578,7 +1579,7 @@ async function addWebcamLayer(){
 }
 
 function removeLayer(layer){
-  if(!motionLayers.includes(layer)) return;
+  if(exportBusy || !motionLayers.includes(layer)) return;
   const index = motionLayers.indexOf(layer);
   disposeLayer(layer);
   motionLayers = motionLayers.filter(item => item !== layer);
@@ -2640,6 +2641,7 @@ function renderLayers(){
     return;
   }
   renderPending = false;
+  layerList.inert = exportBusy;
   videoStore.scheduleSave();
   const previousTops = measureLayerRows();
   layerList.innerHTML = '';
@@ -3475,7 +3477,7 @@ async function replayOffline(runLayers, fps, onFrame){
   const frameCount = Math.max(1, Math.ceil(duration * fps));
   for(let index = 0; index < frameCount; index++){
     const t = index / fps;
-    const due = layers.filter(layer => t < layerSpan(layer));
+    const due = layers.filter(layer => !layer.disposed && t < layerSpan(layer));
     await Promise.all(due.map(layer => seekVideoFrame(layer.video, layerIn(layer) + t)));
     for(const layer of due) processLayerFrame(layer);
     paintFrame++;
@@ -3769,13 +3771,15 @@ async function saveExportFiles(files){
 }
 
 async function exportSelectedOutputs(){
-  if(isVideoExporting) return;
+  if(isVideoExporting || exportBusy) return;
   if(!motionLayers.length){
     alert('Import a video first.');
     return;
   }
   const controls = Array.from(controlsPanel.querySelectorAll('button, input, select'));
   const previousDisabled = controls.map(control => control.disabled);
+  exportBusy = true;
+  layerList.inert = true;
   try{
     controls.forEach(control => { control.disabled = true; });
     exportBtn.textContent = 'Exporting';
@@ -3800,6 +3804,8 @@ async function exportSelectedOutputs(){
       if(exportStatus) exportStatus.textContent = 'Export failed.';
     }
   } finally {
+    exportBusy = false;
+    layerList.inert = false;
     controls.forEach((control, index) => { control.disabled = previousDisabled[index]; });
     exportBtn.textContent = 'Export';
     syncCanvasSizeControls();
