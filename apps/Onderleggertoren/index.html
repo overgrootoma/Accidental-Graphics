@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onderleggertoren</title>
+<meta name="claude:search" content="Tekenprogramma voor een 3D-geprinte toren van onderleggers. Je tekent per laag een 2D-vorm of voegt een afbeelding of SVG in, en de lagen vloeien in elkaar over tot één 3D-toren. Met houder en paal, instelbare grootte en marge, en STL-export. Zwart-wit ontwerp met pixelletters. Coaster stack generator, 3D print tool.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Onderleggers">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght,ROND@100..900,0..100&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside id="panel" inert>
+  <div id="make">
+  <header>
+    <h1>Onderleggertoren</h1>
+    <p>Teken een vorm per laag. De lagen vloeien vanzelf in elkaar over.</p>
+    <div class="grid2">
+      <button id="undo">Ongedaan</button>
+      <button id="random">Verras me</button>
+      <button id="swap">Groot tekenen</button>
+      <button id="export" class="primary">Exporteer STL</button>
+    </div>
+  </header>
+
+  <section class="draw" aria-label="Tekenen">
+    <div class="stack">
+      <div class="stepper" role="group" aria-label="Aantal onderleggers">
+        <button id="less" aria-label="Eén laag minder">−</button>
+        <output id="count">6</output>
+        <button id="more" aria-label="Eén laag meer">+</button>
+      </div>
+      <div id="layers" role="listbox" aria-label="Lagen, bovenste eerst"></div>
+    </div>
+    <div class="board">
+      <div class="grid5" id="tools" role="group" aria-label="Tekengereedschap">
+        <button data-tool="new">Vorm</button>
+        <button data-tool="add">Erbij</button>
+        <button data-tool="cut">Eraf</button>
+        <button data-tool="brush">Penseel</button>
+        <button data-tool="erase">Gum</button>
+      </div>
+      <canvas id="pad" aria-label="Tekenvlak"></canvas>
+    </div>
+    <p id="hint"></p>
+    <div class="field" id="brushRow"><label for="brush">Penseeldikte <output></output></label><input type="range" id="brush" data-key="brush" min="4" max="50" step="1"></div>
+  </section>
+
+  </div>
+  <div id="options">
+  <details open>
+    <summary id="shapeTitle">Vorm van laag 1</summary>
+    <div class="body">
+      <button id="importBtn">Afbeelding of SVG invoegen</button>
+      <input type="file" id="file" accept="image/*,.svg" multiple hidden>
+      <div id="source" class="body-in" hidden>
+        <div class="grid3" id="srcMode" role="group" aria-label="Welk deel wordt de vorm">
+          <button data-src="dark">Donker</button>
+          <button data-src="light">Licht</button>
+          <button data-src="shape">Silhouet</button>
+        </div>
+        <div class="field"><label for="thr">Drempel <output></output></label><input type="range" id="thr" min="1" max="99" step="1"></div>
+        <label class="check"><input type="checkbox" id="fill"> Gaten opvullen</label>
+      </div>
+      <p id="importInfo" aria-live="polite">Kies je meerdere bestanden, dan krijgt elke laag er één. Slepen naar het tekenvlak kan ook.</p>
+      <div class="grid3" id="stamps"></div>
+      <div class="grid3">
+        <button id="copy">Als eronder</button>
+        <button id="rot">Draai 15°</button>
+        <button id="clear">Wis laag</button>
+      </div>
+      <div class="field"><span class="label" id="symLabel">Herhaal rond het midden</span><div class="grid7" id="sym" role="group" aria-labelledby="symLabel"></div></div>
+      <div class="field"><label for="round">Hoeken afronden <output></output></label><input type="range" id="round" data-key="round" min="0.5" max="8" step=".5"></div>
+    </div>
+  </details>
+
+  <details open>
+    <summary>Grootte</summary>
+    <div class="body">
+      <p>Eén vakje op het tekenvlak is 1 cm. De stippellijn is een glas van 70 mm breed.</p>
+      <div class="field">
+        <div class="top"><label for="areaNum" id="areaLabel">Oppervlakte laag 1</label><span class="num"><input type="number" id="areaNum" min="0.5" max="600" step="any"> cm²</span></div>
+        <input type="range" id="area" min="1" max="250" step=".5" aria-labelledby="areaLabel">
+      </div>
+      <button id="sameArea">Alle lagen deze oppervlakte</button>
+      <div class="field">
+        <div class="top"><label for="wideNum" id="wideLabel">Breedte hele toren</label><span class="num"><input type="number" id="wideNum" min="30" max="300" step="1"> mm</span></div>
+        <input type="range" id="wide" min="30" max="300" step="1" aria-labelledby="wideLabel">
+      </div>
+      <div class="field"><label for="hAll">Dikte alle lagen <output></output></label><input type="range" id="hAll" min="2" max="30" step=".5"></div>
+      <div class="field" id="hOneRow"><label for="hOne"><span id="hOneLabel">Dikte laag 1</span> <output></output></label><input type="range" id="hOne" min="2" max="30" step=".5"></div>
+    </div>
+  </details>
+
+  <details open>
+    <summary>Verbinding</summary>
+    <div class="body">
+      <div class="field"><label for="trans">Overgang <output></output></label><input type="range" id="trans" data-key="trans" min="0" max="100" step="5"></div>
+      <div class="grid2" id="mode" role="group" aria-label="Los of vast">
+        <button data-mode="stack">Losse lagen</button>
+        <button data-mode="solid">Eén geheel</button>
+      </div>
+      <label class="check"><input type="checkbox" id="tray"> Dieptebakje</label>
+      <p id="modeInfo"></p>
+      <div id="joint" class="body-in">
+        <div class="field"><label for="depth">Diepte bakje <output></output></label><input type="range" id="depth" data-key="depth" min=".8" max="4" step=".2"></div>
+        <div class="field"><label for="rim">Randbreedte <output></output></label><input type="range" id="rim" data-key="rim" min="2" max="8" step=".5"></div>
+        <div class="field" id="clearRow"><label for="clearance">Speling <output></output></label><input type="range" id="clearance" data-key="clear" min=".1" max=".8" step=".05"></div>
+      </div>
+    </div>
+  </details>
+
+  <details open id="spikeGroup">
+    <summary>Houder met paal</summary>
+    <div class="body">
+      <label class="check"><input type="checkbox" id="spike"> Onderste laag is een houder</label>
+      <div id="spikeSet" class="body-in">
+        <p>Uit de onderste laag steekt een paal. De andere lagen krijgen een gat in dezelfde vorm en schuiven erop.</p>
+        <button id="drawPole">Teken de paal</button>
+        <p id="thin">De paal is dunner dan 8 mm en kan afbreken. Maak hem groter bij Oppervlakte.</p>
+        <div class="field"><label for="margin">Marge rondom het gat <output></output></label><input type="range" id="margin" data-key="margin" min=".1" max="1" step=".05"></div>
+        <p>0,4 mm per kant is een goed begin. Klemt het, neem dan 0,5. Zit het te los, neem 0,3. Print eerst de houder met één laag.</p>
+        <div class="field"><label for="rise">Top van de paal <output></output></label><input type="range" id="rise" data-key="rise" min="-10" max="40" step="1"></div>
+      </div>
+    </div>
+  </details>
+
+  <details open>
+    <summary>Weergave</summary>
+    <div class="body">
+      <div class="field" id="explodeRow"><label for="explode">Uit elkaar <output></output></label><input type="range" id="explode" data-key="explode" min="0" max="40" step="1"></div>
+      <label class="check"><input type="checkbox" id="glass"> Glas erop</label>
+    </div>
+  </details>
+
+  <details open>
+    <summary>Export</summary>
+    <div class="body">
+      <div class="grid3" id="exp" role="group" aria-label="Wat exporteren">
+        <button data-exp="plate">Los naast elkaar</button>
+        <button data-exp="one">Deze laag</button>
+        <button data-exp="tower">Hele toren</button>
+      </div>
+      <p id="exportInfo" aria-live="polite"></p>
+    </div>
+  </details>
+  </div>
+</aside>
+
+<main id="stage">
+  <canvas id="view" aria-label="3D-weergave van de toren"></canvas>
+  <dl id="facts"></dl>
+  <div id="empty" hidden><strong>Nog geen vorm</strong>Teken er een of voeg een afbeelding in.</div>
+</main>
+<script src="vendor/three.bundle.js"></script>
+<script src="js/shape.js"></script>
+<script src="js/mesh.js"></script>
+<script src="js/import.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
